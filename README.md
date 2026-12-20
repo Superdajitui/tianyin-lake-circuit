@@ -1,4 +1,4 @@
-# 天印湖街道赛 · V20
+# 天印湖街道赛 · V21
 [在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/)
 
 南京工程学院江宁校区道路概念。用户提供标注用于选线，未打包卫星截图。比例由图上两处校门控制点粗估，中心线约 3.6 km；道路宽度、建筑高度与地面高差未测绘。仅供虚拟驾驶，不用于施工或赛道认证。
@@ -14,7 +14,7 @@
 
 试玩建议：可用「俯瞰」查看完整走线；手机和平板支持横竖屏触控驾驶。
 
-## V20 更新
+## V21 更新
 
 [赛道和校园近景](https://superdajitui.github.io/tianyin-lake-circuit/campus.html)
 
@@ -37,6 +37,9 @@
 - 首次加载时并行准备赛道与 3D 场景；基础校园与绿化只下载当前可见几何，旧版覆盖节点保留为隐藏锚点。完整、轻量 3D 都仍要求各自的全部场景和首帧通过检查后才能进入。
 
 - 3D 场景分块用版本化传输包、校验和、局部重试，并保留独立的旧分块作为备用；浏览器原生 gzip 解码失败时使用 JavaScript 解码。慢网或省流量时会优先完成轻量 3D；加载页始终可切换，`?lite=0` 强制完整 3D、`?lite=1` 强制轻量 3D，仍没有平面驾驶。维护时可用 `python source/reframe-3d-v20.py` 从已有 GLB 分块重建传输包。
+
+- V21 启动兼容：不要求浏览器支持导入映射，兼容旧的 JavaScript 接口。优先原生网格解码；WebAssembly 不可用时由 [Meshoptimizer MIT 参考解码器 v1.0](https://github.com/zeux/meshoptimizer/blob/v1.0/js/meshopt_decoder_reference.js) 接替。已校验和成功解包的资源会保存在浏览器缓存（支持时），下次重开优先复用。
+- [兼容 3D 入口](https://superdajitui.github.io/tianyin-lake-circuit/mobile.html?v=21&lite=1&gpu=compat) 使用保守的 WebGL 2 设置。设备检测只读本站资源，不会自动上传结果。若浏览器完全不提供 WebGL 2，轻量和完整 3D 都无法运行。
 
 ## 数据与许可
 

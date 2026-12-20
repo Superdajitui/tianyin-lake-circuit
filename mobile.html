@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
+<meta name="theme-color" content="#09151c">
+<title>天印湖街道赛 | 校园 V21</title>
+<meta name="description" content="南京工程学院天印湖环线，小型方程式驾驶模拟与校园导览。">
+<link rel="stylesheet" href="screen-v19.css?v=19">
+<link rel="stylesheet" href="broadcast.css?v=9">
+<link rel="stylesheet" href="experience.css?v=13">
+<link rel="stylesheet" href="touch-v19.css?v=19">
+<link rel="stylesheet" href="race-hud-v14.css?v=14">
+<link rel="stylesheet" href="load-screen-v21.css?v=21">
+<script defer src="boot-compat-v21.js?v=21"></script>
+</head>
+<body data-ready="loading" data-mode="map" data-phase="loading">
+<main id="app">
+  <div class="viewport" id="viewport" aria-label="赛道画面"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div id="speed-wash" aria-hidden="true"></div>
+  <header>
+    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V21</span><h1>天印湖街道赛</h1></div></div>
+    <nav class="camera-nav" aria-label="驾驶视角">
+      <button type="button" class="mode" data-mode="chase" aria-pressed="false">追车</button>
+      <button type="button" class="mode" data-mode="hood" aria-pressed="false">车载</button>
+    </nav>
+  </header>
+  <section class="telemetry" aria-label="计时仪表">
+    <div class="metric"><span>当前圈</span><strong id="lap">01</strong></div>
+    <div class="metric time"><span>用时</span><strong id="elapsed">0:00.000</strong></div>
+    <div class="metric time best"><span>最快</span><strong id="best">—</strong></div>
+    <div class="split-strip" aria-label="三个赛段。紫色是本设备最快，绿色是本轮最快，黄色是较慢。">
+      <div class="split" data-sector="0"><span>S1</span><strong>—</strong><i></i></div>
+      <div class="split" data-sector="1"><span>S2</span><strong>—</strong><i></i></div>
+      <div class="split" data-sector="2"><span>S3</span><strong>—</strong><i></i></div>
+    </div>
+  </section>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <aside class="mini" aria-label="赛道小地图">
+    <div class="mini-head"><span>赛道小地图</span><b>约 3.6 KM</b></div>
+    <canvas id="mini" width="366" height="246" aria-hidden="true"></canvas>
+    <div class="sectors"><i></i><span>北区</span><i></i><span>海贝湖</span><i></i><span>体育场</span></div>
+  </aside>
+  <div class="speedometer" aria-label="模拟车速"><strong id="speed">00</strong><span>KM/H</span><div class="throttle"><i id="power"></i></div><div id="gear">前进</div><div id="gamepad-status" role="status" hidden title="左摇杆转向 · RT/R2 油门 · LT/L2 刹车"></div><button type="button" id="gamepad-open" hidden aria-haspopup="dialog">手柄检测</button></div>
+  <section class="instructions" aria-label="操作">
+    <div class="keyhint"><kbd>WASD</kbd> 或方向键驾驶 · <kbd>R</kbd> 复位</div><button id="engine-sound" type="button" aria-label="切换引擎声" aria-pressed="true">引擎声</button><button id="reset" type="button">复位</button>
+  </section>
+  <section class="touch" aria-label="触控驾驶">
+    <div data-joy-axis="steer" class="joy joy-steer" role="slider" tabindex="0" aria-label="方向摇杆" aria-orientation="horizontal" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" aria-valuetext="归中">
+      <span class="joy-decor" aria-hidden="true"><i></i><b class="joy-minus">‹</b><b class="joy-plus">›</b><span class="joy-caption">方向</span></span>
+      <span class="joy-knob" aria-hidden="true"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="9"/><path d="M5.6 11.5h16.8M9.7 12l4.3 4.5 4.3-4.5M14 16.5v6"/></svg></span>
+    </div>
+    <div data-joy-axis="pedal" class="joy joy-pedal" role="slider" tabindex="0" aria-label="油门刹车摇杆：上滑油门，下滑刹车" aria-orientation="vertical" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" aria-valuetext="归中">
+      <span class="joy-decor" aria-hidden="true"><i></i><b class="joy-plus">油门</b><b class="joy-minus">刹车</b></span>
+      <span class="joy-knob" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="m10 9 4-4 4 4m-8 10 4 4 4-4M9 14h10"/></svg></span>
+    </div>
+  </section>
+  <footer><span id="campus-state" role="status">赛道加载中…</span> · 仅供模拟 · <a class="geo-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></footer>
+  <section class="welcome" id="welcome" aria-label="赛道加载">
+    <div class="welcome-card">
+      <div class="overline">天印湖街道赛 · 校园 V21</div>
+      <h2>赛道，<br>即将揭晓。</h2>
+      <p id="welcome-lead">道路、建筑、周边景色和赛车全部就绪后进入。</p>
+      <progress id="load-progress" aria-label="场景准备进度" max="1" value="0"></progress>
+      <p id="load-status" role="status">正在读取赛道…</p>
+      <button type="button" id="start" disabled>准备中…</button>
+      <a id="open-lite" href="?v=21&amp;lite=1" hidden>先进入轻量 3D</a>
+      <a id="open-full" href="?v=21&amp;lite=0" hidden>加载完整 3D</a>
+      <a id="open-compat" href="mobile.html?v=21&amp;lite=1&amp;gpu=compat" hidden>试用兼容 3D</a>
+      <a id="open-device-check" href="check-v21.html">设备检测</a>
+      <details id="boot-details" hidden><summary>加载详情</summary><pre id="boot-report"></pre></details>
+      <small id="welcome-note">网速较慢时可选轻量 3D，赛车和计时照常。</small>
+    </div>
+  </section>
+  <section id="broadcast-hud" class="broadcast-hud" aria-label="无声赛道介绍" hidden></section>
+  <section class="welcome choice" id="experience-choice" aria-label="选择体验方式" hidden>
+    <div class="welcome-card choice-card">
+      <div class="overline">天印湖街道赛 · 赛道介绍完毕</div>
+      <h2>现在，<br>你来选。</h2>
+      <p>转一转看看校园，或者直接驶上赛道。两种模式随时可以换。</p>
+      <div class="choice-buttons">
+        <button type="button" id="choose-drive">驶上赛道</button>
+        <button type="button" id="choose-browse">自由浏览校园</button>
+      </div>
+      <div class="choice-links">
+        <button type="button" id="replay-intro">重播无声介绍</button>
+        <a href="campus.html">查看赛道景观和校园近景</a>
+      </div>
+    </div>
+  </section>
+  <section class="experience-tools" aria-label="体验控制" hidden inert>
+    <div class="browse-buttons">
+      <button type="button" data-orbit="out" aria-label="缩小">−</button>
+      <button type="button" data-orbit="in" aria-label="放大">＋</button>
+      <button type="button" data-orbit="home">回到校园</button><button type="button" data-orbit="region">查看周边</button>
+    </div>
+    <button type="button" id="switch-experience">自由浏览校园</button>
+    <button type="button" id="restart-broadcast">重看介绍</button>
+    <p id="browse-hints">拖动查看校园 · 双指或滚轮缩放</p>
+  </section>
+  <dialog id="gamepad-check" aria-labelledby="gamepad-title">
+    <header class="pad-check-head"><div><div class="overline">CONTROLLER / INPUT</div><h2 id="gamepad-title">手柄线性检测</h2></div><button id="gamepad-close" type="button" aria-label="关闭检测">关闭</button></header>
+    <p id="gamepad-message" role="status">正在检测手柄…</p>
+    <table aria-label="手柄原始输入和游戏输入">
+      <thead><tr><th scope="col">控制</th><th scope="col">原始输入</th><th scope="col">游戏输入</th></tr></thead>
+      <tbody>
+        <tr data-pad-channel="steer"><th scope="row">方向</th><td data-pad-raw>0.0%</td><td data-pad-out>0.0%</td></tr>
+        <tr data-pad-channel="throttle"><th scope="row">油门</th><td data-pad-raw>0.0%</td><td data-pad-out>0.0%</td></tr>
+        <tr data-pad-channel="brake"><th scope="row">刹车</th><td data-pad-raw>0.0%</td><td data-pad-out>0.0%</td></tr>
+      </tbody>
+    </table>
+    <p>检测时赛车暂停。方向负值向左、正值向右。中心抖动过滤后，25%、50%、75% 位移对应同样的游戏输入。</p>
+  </dialog>
+  <noscript><p class="notice">请开启 JavaScript 后运行驾驶模拟。</p></noscript>
+</main>
+<script type="module" src="app-v21.mjs?v=21"></script>
+</body>
+</html>

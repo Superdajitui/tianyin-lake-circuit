@@ -1,0 +1,52 @@
+/* An explicit loading state exists before JavaScript. Never let any underlying
+   driver controls or the dismissable intro enter the loading card's z-stack. */
+[data-phase=loading] #app>:is(header,footer,.notice,.mini,.telemetry,.speedometer,.instructions,.touch,.experience-tools),
+#app :is([hidden],.welcome[hidden],.experience-tools[hidden]){display:none!important}
+#app>.welcome{z-index:50}
+#app>#welcome{
+  justify-content:center;overflow:auto;
+  align-content:safe center;box-sizing:border-box;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+    max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 37% 42%,#182d3c,#08121d 74%);
+}
+#welcome .welcome-card{margin:auto;width:min(470px,100%);padding:clamp(18px,5vw,37px);max-width:none}
+#welcome h2{font-size:clamp(35px,8vw,64px);margin:.42em 0 .24em;line-height:.97}
+#welcome p{max-width:38ch;margin:0 0 16px;font-size:clamp(13px,2vw,16px)}
+#welcome #load-status{margin:.55rem 0 .7rem;min-height:1.45em;color:#c9e6df;font-weight:650}
+#load-progress{display:block;width:100%;height:5px;appearance:none;border:0;border-radius:6px;background:#324651;}
+#load-progress::-webkit-progress-bar{background:#324651;border-radius:6px}
+#load-progress::-webkit-progress-value{background:#cde985;border-radius:6px}
+#load-progress::-moz-progress-bar{background:#cde985;border-radius:6px}
+#welcome a{display:inline-flex;min-height:42px;align-items:center;margin-top:7px;color:#bfe5db;text-underline-offset:4px}
+@media (max-height:450px) and (orientation:landscape){
+ #welcome .welcome-card{padding:16px 20px}
+ #welcome h2{font-size:37px;margin:.22em 0}
+ #welcome p{margin-bottom:9px}
+ #welcome #load-status{margin:.4rem 0 .55rem}
+ #welcome small{padding-top:7px}
+}
+#speed-wash{position:absolute;inset:0;opacity:0;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 48%,transparent 62%,#162b3b59 100%);transition:opacity .18s linear}
+#speed-wash::before,#speed-wash::after{content:"";position:absolute;top:21%;bottom:21%;width:11%;
+ background:repeating-linear-gradient(25deg,transparent 0 37px,#e0effd22 38px,transparent 39px 70px);
+ -webkit-mask-image:linear-gradient(90deg,#000,transparent);mask-image:linear-gradient(90deg,#000,transparent)}
+#speed-wash::before{left:0}
+#speed-wash::after{right:0;transform:scaleX(-1)}
+body:not([data-phase=drive]) #speed-wash{display:none}
+@media(prefers-reduced-motion:reduce){#speed-wash{display:none}}
+#engine-sound{font-weight:700;border-radius:8px}
+#engine-sound[data-active=true]{border-color:#95b65e9c;color:#e4f3bd}
+@media (any-pointer:coarse),(max-width:700px),(max-height:510px) and (orientation:landscape){
+ body[data-phase=drive] .experience-tools{max-width:calc(100% - var(--edge-l) - var(--edge-r) - 112px)}
+ #app .instructions{gap:5px}
+ #app #engine-sound{min-height:var(--tool-height);white-space:nowrap;font-size:12px;padding:0 8px}
+}
+
+:is(#open-lite,#open-full,#open-compat):not([hidden]){display:inline-flex;align-items:center;justify-content:center;margin:12px 0 0;min-height:44px;padding:8px 14px;border:1px solid #8bb4a0a8;border-radius:11px;background:#192f37;color:#e9f6e2;text-decoration:none;font-weight:680;font-size:.88rem}
+:is(#open-lite,#open-full,#open-compat):focus-visible{outline:2px solid #d7ffaa;outline-offset:3px}
+
+#open-device-check{display:inline-flex;align-items:center;min-height:41px;padding:5px 8px;color:#bbd9cd;font-size:.82rem}
+#boot-details{margin-top:7px;color:#cce6df;font-size:.83rem}
+#boot-details pre{white-space:pre-wrap;margin:6px 0 0;font:inherit;line-height:1.5}
+@media(max-height:510px){#open-device-check{min-height:33px} :is(#open-lite,#open-full,#open-compat):not([hidden]){margin-top:7px;min-height:36px}}

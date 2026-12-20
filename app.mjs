@@ -1,16 +1,16 @@
 import {raceAudio} from './engine-audio-v15.mjs?v=15';
 import {paintPapaya} from './livery-papaya-v15.mjs?v=15';
-import {installMeshFence} from './fence-mesh-v15.mjs?v=15';
+import {installMeshFence} from './fence-mesh-v16.mjs?v=16';
 import {requireStages,checkedImage,StageFailure} from './boot-v15.mjs?v=15';
-import {loadBakedCampus} from './visual-v15.mjs?v=15';
+import {loadBakedCampus} from './visual-v16.mjs?v=16';
 import {loadTerrainHeight,makeTerrainRenderer,subtractHeightGrids} from './terrain-height-v15.mjs?v=15';
-import {loadBodyCollision} from './body-collision-v15.mjs?v=15';
+import {loadBodyCollision} from './body-collision-v16.mjs?v=16';
 import {clearLitePaint,clearBasePaint,loadVisualTrack} from './track-visual-v13.mjs?v=13';
 import {replacedRoadBatchNames} from './roads-v11-replaced.mjs';
 import {surfaceFinish} from './photo-look.mjs?v=13';
-import {loadCampus,loadScenery,loadRoads,loadRegion,loadTrackFinish,campusLive,campus2D} from './campus-model.mjs?v=15';
+import {loadCampus,loadScenery,loadRoads,loadRegion,loadTrackFinish,campusLive,campus2D} from './campus-model.mjs?v=16';
 import {createBroadcast} from './broadcast.mjs?v=13';
-import {orbit,orbitZoom,orbitMove,orbitHome,activateOrbit} from './modes.mjs?v=12';
+import {orbit,orbitZoom,orbitMove,orbitHome,activateOrbit} from './modes-v16.mjs?v=16';
 import {createDrive} from './drive.mjs?v=15';
 import {raceFrameSeconds,SPEEDOMETER_MAX,followCamera} from './drive-timing-v15.mjs?v=15';
 const $=id=>document.getElementById(id);
@@ -228,6 +228,7 @@ async function make3D(mdl){
    '精细路面和校园细节':()=>loadBakedCampus(new L.GLTFLoader()),
    '道路与操场修补层':()=>loadBakedCampus(new L.GLTFLoader(),'correction'),
    '上坡与周边建模':()=>loadBakedCampus(new L.GLTFLoader(),'v15'),
+   '直角弯与半环岛':()=>loadBakedCampus(new L.GLTFLoader(),'v16'),
    '赛车模型':()=>new L.GLTFLoader().loadAsync('./assets/vehicle-v11/formula-v11.glb').then(gl=>gl.scene)
  };
  if(!liteMode)Object.assign(jobs,{
@@ -245,6 +246,7 @@ async function make3D(mdl){
  const bakedCampus=assets['精细路面和校园细节'];
  const detailFix=assets['道路与操场修补层'];
  const v15Patch=assets['上坡与周边建模'];
+ const v16Turn=assets['直角弯与半环岛'];
  const trackLayers=liteMode?{lite:base}:{base};
  const camera=new T.PerspectiveCamera(62,1,.30,7600);
  const resnapped=new WeakSet(), decalRay=new T.Raycaster(), decalP=new T.Vector3(), decalDown=new T.Vector3(0,-1,0);
@@ -280,9 +282,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
  if(!liteMode)shadeWater(base);
  (liteMode?clearLitePaint:clearBasePaint)(base);
  surfaceFinish(base,{mobile:lower});
- const scenes=[base,visualTrack.group,bakedCampus.group,detailFix.group,v15Patch.group];
+ const scenes=[base,visualTrack.group,bakedCampus.group,detailFix.group,v15Patch.group,v16Turn.group];
  const lifted=[base,visualTrack.group];
- trackLayers.v13=visualTrack.group;trackLayers.v14=bakedCampus.group;trackLayers.v14fix=detailFix.group;
+ trackLayers.v13=visualTrack.group;trackLayers.v14=bakedCampus.group;trackLayers.v14fix=detailFix.group;trackLayers.v15=v15Patch.group;
  if(!liteMode){
    const roads=assets['普通道路和步道'], landscape=assets['绿化和附属建筑'], region=assets['校外建筑和地景'], finish=assets['起终点和发车格'];
    Object.assign(trackLayers,{connect:roads,scenery:landscape,region,finish});
@@ -302,8 +304,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
  detailFix.update(trackLayers);
  const refined=v15Patch.update(trackLayers);
  if(!liteMode&&!refined)throw new StageFailure('上坡与周边细节匹配');
- seatTimingPaint(bakedCampus.group.getObjectByName('v14_circuit_deck'),trackLayers.finish);
- surfaceFinish(bakedCampus.group,{mobile:lower});surfaceFinish(detailFix.group,{mobile:lower});surfaceFinish(v15Patch.group,{mobile:lower});
+ try{if(!v16Turn.update(trackLayers))throw Error('missing turn');}
+ catch(err){throw new StageFailure('直角弯与环岛边界匹配',err);}
+ seatTimingPaint(v16Turn.group.getObjectByName('v16_circuit_deck')??bakedCampus.group.getObjectByName('v14_circuit_deck'),trackLayers.finish);
+ surfaceFinish(bakedCampus.group,{mobile:lower});surfaceFinish(detailFix.group,{mobile:lower});surfaceFinish(v15Patch.group,{mobile:lower});surfaceFinish(v16Turn.group,{mobile:lower});
+ installMeshFence(T,v16Turn.group);
  if(!installMeshFence(T,liteMode?visualTrack.group:base))throw new StageFailure('赛道围网匹配');
  scene.add(...scenes);
  const amb=new T.HemisphereLight(0xd9e7f0,0x555948,1.92);
@@ -365,10 +370,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
  renderer.render(scene,camera);
  if(shaderProblem||renderer.getContext().isContextLost()){renderer.dispose();throw new StageFailure('首帧渲染校验');}
  viewport.append(canvas);fallback.hidden=true;
- document.body.dataset.trackDetail=liteMode?'v15-lite':'v15';
+ document.body.dataset.trackDetail=liteMode?'v16-lite':'v16';
  if(!liteMode)document.body.dataset.region='v11';
  document.body.dataset.car='formula-v11';
- campusLive(liteMode?'v15-lite':'v15');
+ campusLive(liteMode?'v16-lite':'v16');
  return {
    jump(){jump=true;},frame(s,dt){
      const w=$('viewport').clientWidth,h=$('viewport').clientHeight;
@@ -414,7 +419,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
      camera.position.copy(eye);camera.lookAt(target);sky.position.copy(eye);renderer.render(scene,camera);
    }};
 }
-const recordsKey='tianyin.v15.local-sector-records';
+const recordsKey='tianyin.v16.local-sector-records';
 function readRecords(){try{return JSON.parse(localStorage.getItem(recordsKey))??[];}catch{return [];}}
 function saveRecords(values){try{localStorage.setItem(recordsKey,JSON.stringify(values));}catch{}}
 function sectorHUD(timing){
@@ -469,7 +474,7 @@ function bootError(message){
 async function main(){
  try{
   const preliminary=await requireStages({
-    '赛道路线':async()=>{const r=await fetch('./assets/track-v15/course-v15.json');return r.ok?r.json():null;},
+    '赛道路线':async()=>{const r=await fetch('./assets/track-v16/course-v16.json');return r.ok?r.json():null;},
     '围栏碰撞数据':loadBodyCollision,
     '原场景高程':()=>loadTerrainHeight(),
     '修订后地形高程':()=>loadTerrainHeight('track-v15/terrain-v15.json')

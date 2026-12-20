@@ -51,9 +51,9 @@ export async function loadRegion(loader){
 export async function loadTrackFinish(loader){
  return loadPack(loader,new URL('./assets/finish-v12/',import.meta.url),'V12-Finish');
 }
-export function campusLive(version='v15'){
+export function campusLive(version='v16'){
  document.body.dataset.campus=version;
- change(({v15:'校园 V15 · 完整场景已加载','v15-lite':'校园 V15 · 轻量场景已加载',v9:'校园景观已加载',v8:'校园基础场景已加载'})[version]);
+ change(({v16:'校园 V16 · 完整场景已加载','v16-lite':'校园 V16 · 轻量场景已加载',v9:'校园景观已加载',v8:'校园基础场景已加载'})[version]);
 }
 
 export function campus2D(){document.body.dataset.campus='lite';change('平面驾驶')}

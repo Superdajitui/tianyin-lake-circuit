@@ -1,19 +1,19 @@
-# 天印湖街道赛 · V15
+# 天印湖街道赛 · V16
 [在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/)
 
 南京工程学院江宁校区道路概念。用户提供标注用于选线，未打包卫星截图。比例由图上两处校门控制点粗估，中心线约 3.6 km；道路宽度、建筑高度与地面高差未测绘。仅供虚拟驾驶，不用于施工或赛道认证。
 
 - 驾驶：WASD / 方向键或触控；S / ↓ 停住后继续按可倒车；R 复位；C 在追车和车载之间切换。
-- 视角：驾驶时只有追车、车载两种视角；退出驾驶后可自由查看校园、双指或滚轮缩放。
+- 视角：驾驶时只有追车、车载两种视角；退出驾驶后可自由查看校园。触屏右划向右转，双指捏合缩放。鼠标拖动和滚轮操作保留。
 - 每圈经过三个检查点后才计入成绩；复位清空当前场次。
 - 仓库根目录是完整静态站点，无后端。可用 GitHub Pages 发布，也可在本地运行 `python3 -m http.server 8000`。
 - `source/Tianyin-T10.sculta` 是 Sculta 0.4.7 可编辑网格源。导出：`sculta eval --strict --scene --out route-v07.glb source/Tianyin-T10.sculta`。模型是米制，GLB 为 Y-up。
-- `assets/track.json` 包含封闭中心线、三个赛段和 T10 索引；`drive.mjs` 是物理与计时模块。`assets/route-v07.glb` 可导入 Blender。
+- `assets/track-v16/course-v16.json` 是现用闭环中心线和计时线，`assets/track-v16/fence-faces-v16.json` 须与之成对发布；`drive.mjs` 是物理与计时模块。`assets/route-v07.glb` 可导入 Blender。
 - WebGL 不可用时切换平面驾驶视图。Three.js 的 MIT 许可在 `vendor/LICENSE-three.txt`。
 
 试玩建议：可用「俯瞰」查看完整走线；手机和平板支持横竖屏触控驾驶。
 
-## V15 正式版
+## V16 正式版
 
 [赛道和校园近景](https://superdajitui.github.io/tianyin-lake-circuit/campus.html)
 
@@ -23,7 +23,7 @@
 - 用 Blender 重整赛道路面、图书馆西南环岛与林冠，按标注重做两处坡段。首帧准备完成前锁定驾驶和浏览入口。资源缺失时可重试，也可明确选择 ?flat=1 平面模式；?lite=1 提供完整预载的轻量 3D 版本。
 - 校园道路与周边白模仅用于模拟；部分楼高和道路尺寸为估计。未发布原卫星照片或原地图快照。
 
-- 赛车采用木瓜橙与碳黑涂装，纵向加减速由 [Cannon-es 0.20.0](https://github.com/pmndrs/cannon-es/releases/tag/v0.20.0) 固定步长刚体求解，按车重、轮端功率、轮胎抓地、风阻、下压力和坡道计算。贴墙检测仍按赛车轮廓。图书馆环岛新入口需要提前制动，地图仍沿同一闭环。
+- 赛车采用木瓜橙与碳黑涂装，纵向加减速由 [Cannon-es 0.20.0](https://github.com/pmndrs/cannon-es/releases/tag/v0.20.0) 固定步长刚体求解，按车重、轮端功率、轮胎抓地、风阻、下压力和坡道计算。贴墙检测仍按赛车轮廓。图书馆环岛按标注换成独立的约 90° 右转、圆岛下半圈和右上方出口；需要提前制动。
 - 三段计时以正式 S1/S2/S3 线为准。紫色代表本设备最快，绿色代表本轮个人最快，黄色代表较慢。颜色参考 [F1 官方术语表](https://www.formula1.com/en/latest/article/f1-glossary-p-t.GBhLQtpeu9b8LrK5VM0F1)。未接入在线排行榜。
 - 地形按 OpenStreetMap 路网的水平位置对齐，以公开 Copernicus DEM GLO‑30（N31E118）约束大地形，按用户标注重现两处坡向。校园道路高程与坡度经过建模，仅供驾驶模拟。
 

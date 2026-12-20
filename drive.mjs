@@ -33,10 +33,10 @@ export function createDrive(track,{fences=null,bodyWalls=null,sectorRecords=[],o
   const num=(x)=>Number.isFinite(+x)?+x:0;
   const angle=x=>Math.atan2(Math.sin(x),Math.cos(x));
   const powertrain=longitudinalDrive();
-  const state={}; let ix,s,wheel,stopDelay,started,wallTimer,lateralAccel;
+  const state={}; let ix,s,wheel,stopDelay,started,wallTimer,lateralAccel,contactSteer;
   const n=seg.length, wrap=i=>(i+n)%n;
   function reset() {
-    const a=seg[0]; ix=0;s=0;sectorTiming.reset();wheel=0;stopDelay=0;started=false;wallTimer=0;lateralAccel=0;
+    const a=seg[0]; ix=0;s=0;sectorTiming.reset();wheel=0;stopDelay=0;started=false;wallTimer=0;lateralAccel=0;contactSteer=0;
     Object.assign(state,{x:a.x,y:height(a.x,a.z,a.y),z:a.z,heading:Math.atan2(a.ux,a.uz),speed:0,lap:1,elapsed:0,best:null,last:null,crash:0,progress:0,distance:0,trackLength:length,segment:0,steering:0,grade:roadGrade(a.x,a.z,Math.atan2(a.ux,a.uz)),onKerb:false,session:0,completed:0,sectors:sectorTiming.state});
     return state;
   }
@@ -67,7 +67,7 @@ export function createDrive(track,{fences=null,bodyWalls=null,sectorRecords=[],o
   function tick(h,input) {
     const gas=clamp(num(input.throttle),0,1),br=clamp(num(input.brake),0,1);
     const requested=clamp(num(input.steer),-1,1);
-    const oldSteer=wheel;wheel+=(requested-wheel)*(1-Math.exp(-10*h));state.steering=wheel;
+    wheel+=(requested-wheel)*(1-Math.exp(-10*h));state.steering=wheel;
     let v=state.speed, av=Math.abs(v);
     if(gas>.04||av>.10)started=true;
     const timeBefore=state.session;
@@ -85,7 +85,7 @@ export function createDrive(track,{fences=null,bodyWalls=null,sectorRecords=[],o
     const lateral=24.0*(1-.27*br*br);
     const yaw=Math.sign(yawDemand)*Math.min(Math.abs(yawDemand),2.1,lateral/Math.max(2,av));
     lateralAccel=Math.abs(yaw*v);
-    const oldPose={x:state.x,z:state.z,heading:state.heading,steer:oldSteer};
+    const oldPose={x:state.x,z:state.z,heading:state.heading,steer:contactSteer};
     state.heading=angle(state.heading-yaw*h);
     const edgeGrip=state.onKerb?Math.exp(-.22*h):1;
     v*=edgeGrip;
@@ -98,37 +98,74 @@ export function createDrive(track,{fences=null,bodyWalls=null,sectorRecords=[],o
       const nx=(x-out.px)/out.d,nz=(z-out.pz)/out.d;
       hit={x:out.px+nx*bound,z:out.pz+nz*bound,nx,nz};
     }
-    if(hit){
+    if(hit&&bodyWalls){
+      // Move to the first clear swept pose, then use the unspent motion
+      // tangentially. A little separation prevents the next wheel rotation
+      // from repeatedly starting in contact at the same fence seam.
       const {nx,nz}=hit;
-      const remX=x-hit.x,remZ=z-hit.z;x=hit.x;z=hit.z;
-      if(bodyWalls){
-        // Keep the exact hull clear while consuming any leftover motion along
-        // the wall, without rotating the contact patch through its face.
-        state.heading=hit.heading;wheel=hit.steer;state.steering=wheel;
-        const normal=remX*nx+remZ*nz;
-        const tx=x+remX-normal*nx,tz=z+remZ-normal*nz;
-        const settled={x,z,heading:state.heading,steer:wheel};
-        const next=bodyWalls.sweep(settled,{...settled,x:tx,z:tz});
-        x=next?.x??tx;z=next?.z??tz;out=project(x,z);
-      }else if(fences){
-        const normal=remX*nx+remZ*nz;
-        const tx=x+remX-normal*nx,tz=z+remZ-normal*nz;
-        const next=fences.clip(x,z,tx,tz);
-        x=next?.x??tx;z=next?.z??tz;
-        out=project(x,z);
+      const sign=Math.sign(powered.travel)||Math.sign(v)||1;
+      const into=clamp(sign*(fx*nx+fz*nz),0,1);
+      const normalSpeed=Math.abs(v)*into;
+      const tangentSpeed=Math.abs(v)*Math.sqrt(Math.max(0,1-into*into));
+      let pose={x:hit.x,z:hit.z,heading:hit.heading,steer:hit.steer};
+      const clearPose=(from,to)=>bodyWalls.sweep(from,to)??to;
+      pose=clearPose(pose,{...pose,x:pose.x-nx*.007,z:pose.z-nz*.007});
+      const along=1-clamp(hit.fraction,0,1);
+      let dx=fx*powered.travel*edgeGrip*along,dz=fz*powered.travel*edgeGrip*along;
+      let normal=Math.max(0,dx*nx+dz*nz);
+      dx-=normal*nx;dz-=normal*nz;
+      // At a panel junction account for both normals, without passing through
+      // the second wall or throwing away a valid tangential translation.
+      for(let pass=0;pass<2&&Math.hypot(dx,dz)>1e-5;pass++){
+        const end={...pose,x:pose.x+dx,z:pose.z+dz}, next=bodyWalls.sweep(pose,end);
+        if(!next){pose=end;break;}
+        const remaining=1-clamp(next.fraction,0,1);
+        dx*=remaining;dz*=remaining;
+        normal=Math.max(0,dx*next.nx+dz*next.nz);
+        dx-=normal*next.nx;dz-=normal*next.nz;
+        pose={x:next.x,z:next.z,heading:next.heading,steer:next.steer};
       }
-      const dot=fx*nx+fz*nz,impact=v*dot;
-      if(impact>0.01){
-        if(wallTimer<=0 && impact>.65){
-          v*=Math.max(.18,1-dot*dot*.72);
-          state.crash=clamp(impact/7,.14,1);wallTimer=.3;
+      if(into>1e-4){
+        // Loss scales with the component into the wall; continued side rub
+        // adds only time-based drag, even if each 120 Hz substep touches.
+        if(wallTimer<=0&&normalSpeed>.55){
+          v=sign*tangentSpeed*(1-.045-.06*into);
+          state.crash=clamp(normalSpeed/8,.13,1);wallTimer=.16;
+        }else if(into>.72&&normalSpeed>.55){
+          v=sign*tangentSpeed;
         }
-        v*=Math.exp(-h*(.9+3.5*dot*dot));
-        const tx=fx-dot*nx,tz=fz-dot*nz;
-        if(!bodyWalls&&Math.hypot(tx,tz)>.13)
-          state.heading=angle(state.heading+angle(Math.atan2(tx,tz)-state.heading)*(1-Math.exp(-h*5)));
+        v*=Math.exp(-h*(.30+1.45*into*into));
       }
+      // Rotate toward the direction of travel along the wall, without forcing
+      // a locked wheel input back toward the fence on every substep.
+      const tx=fx-sign*into*nx,tz=fz-sign*into*nz;
+      const path=Math.hypot(tx,tz);
+      const heading=into>1e-4&&path>.28
+        ?angle(pose.heading+angle(Math.atan2(tx,tz)-pose.heading)*(1-Math.exp(-h*10)))
+        :pose.heading;
+      pose=clearPose(pose,{...pose,heading,steer:wheel});
+      ({x,z}=pose);state.heading=pose.heading;contactSteer=pose.steer;out=project(x,z);
+    }else{
+      if(hit){
+        const {nx,nz}=hit;
+        const remX=x-hit.x,remZ=z-hit.z;x=hit.x;z=hit.z;
+        if(fences){
+          const normal=remX*nx+remZ*nz;
+          const tx=x+remX-normal*nx,tz=z+remZ-normal*nz;
+          const next=fences.clip(x,z,tx,tz);x=next?.x??tx;z=next?.z??tz;
+        }
+        out=project(x,z);
+        const dot=fx*nx+fz*nz,impact=v*dot;
+        if(impact>.01){
+          if(wallTimer<=0&&impact>.65){v*=Math.max(.18,1-dot*dot*.72);state.crash=clamp(impact/7,.14,1);wallTimer=.3;}
+          v*=Math.exp(-h*(.9+3.5*dot*dot));
+          const tx=fx-dot*nx,tz=fz-dot*nz;
+          if(Math.hypot(tx,tz)>.13)state.heading=angle(state.heading+angle(Math.atan2(tx,tz)-state.heading)*(1-Math.exp(-h*5)));
+        }
+      }
+      contactSteer=wheel;
     }
+    state.steering=contactSteer;
     state.onKerb=!fences&&!bodyWalls&&out.d>bound*.79;
     state.speed=v;state.x=x;state.z=z;state.y=height(x,z,out.py);
     state.grade+=(roadGrade(x,z,state.heading)-state.grade)*(1-Math.exp(-h*19));

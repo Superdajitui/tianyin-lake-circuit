@@ -1,17 +1,17 @@
-import {raceAudio} from './engine-audio-v15.mjs?v=15';
+import {raceAudio} from './engine-audio-v17.mjs?v=17';
 import {paintPapaya} from './livery-papaya-v15.mjs?v=15';
-import {installMeshFence} from './fence-mesh-v16.mjs?v=16';
+import {installMeshFence} from './fence-mesh-v17.mjs?v=17';
 import {requireStages,checkedImage,StageFailure} from './boot-v15.mjs?v=15';
-import {loadBakedCampus} from './visual-v16.mjs?v=16';
+import {loadBakedCampus} from './visual-v17.mjs?v=17';
 import {loadTerrainHeight,makeTerrainRenderer,subtractHeightGrids} from './terrain-height-v15.mjs?v=15';
 import {loadBodyCollision} from './body-collision-v16.mjs?v=16';
 import {clearLitePaint,clearBasePaint,loadVisualTrack} from './track-visual-v13.mjs?v=13';
 import {replacedRoadBatchNames} from './roads-v11-replaced.mjs';
 import {surfaceFinish} from './photo-look.mjs?v=13';
-import {loadCampus,loadScenery,loadRoads,loadRegion,loadTrackFinish,campusLive,campus2D} from './campus-model.mjs?v=16';
+import {loadCampus,loadScenery,loadRoads,loadRegion,loadTrackFinish,campusLive,campus2D} from './campus-model.mjs?v=17';
 import {createBroadcast} from './broadcast.mjs?v=13';
 import {orbit,orbitZoom,orbitMove,orbitHome,activateOrbit} from './modes-v16.mjs?v=16';
-import {createDrive} from './drive.mjs?v=15';
+import {createDrive} from './drive.mjs?v=17';
 import {raceFrameSeconds,SPEEDOMETER_MAX,followCamera} from './drive-timing-v15.mjs?v=15';
 const $=id=>document.getElementById(id);
 const C=['#ff8171','#ffd680','#6ce2ee'];
@@ -229,6 +229,7 @@ async function make3D(mdl){
    '道路与操场修补层':()=>loadBakedCampus(new L.GLTFLoader(),'correction'),
    '上坡与周边建模':()=>loadBakedCampus(new L.GLTFLoader(),'v15'),
    '直角弯与半环岛':()=>loadBakedCampus(new L.GLTFLoader(),'v16'),
+   '球场与道路场景更新':()=>loadBakedCampus(new L.GLTFLoader(),'v17'),
    '赛车模型':()=>new L.GLTFLoader().loadAsync('./assets/vehicle-v11/formula-v11.glb').then(gl=>gl.scene)
  };
  if(!liteMode)Object.assign(jobs,{
@@ -247,13 +248,14 @@ async function make3D(mdl){
  const detailFix=assets['道路与操场修补层'];
  const v15Patch=assets['上坡与周边建模'];
  const v16Turn=assets['直角弯与半环岛'];
+ const v17Detail=assets['球场与道路场景更新'];
  const trackLayers=liteMode?{lite:base}:{base};
  const camera=new T.PerspectiveCamera(62,1,.30,7600);
  const resnapped=new WeakSet(), decalRay=new T.Raycaster(), decalP=new T.Vector3(), decalDown=new T.Vector3(0,-1,0);
- function seatTimingPaint(deck,finish){
+ function seatTimingPaint(deck,finish,paintNames=['v12_timing_white','v12_timing_black','v12_grid_white']){
    if(!deck?.isMesh||!finish||resnapped.has(finish))return;
    deck.updateWorldMatrix(true,false);finish.updateWorldMatrix(true,true);
-   for(const name of ['v12_timing_white','v12_timing_black','v12_grid_white']){
+   for(const name of paintNames){
      const paint=finish.getObjectByName(name),p=paint?.geometry?.attributes?.position;
      if(!p)continue;
      for(let i=0;i<p.count;i++){
@@ -282,9 +284,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
  if(!liteMode)shadeWater(base);
  (liteMode?clearLitePaint:clearBasePaint)(base);
  surfaceFinish(base,{mobile:lower});
- const scenes=[base,visualTrack.group,bakedCampus.group,detailFix.group,v15Patch.group,v16Turn.group];
+ const scenes=[base,visualTrack.group,bakedCampus.group,detailFix.group,v15Patch.group,v16Turn.group,v17Detail.group];
  const lifted=[base,visualTrack.group];
- trackLayers.v13=visualTrack.group;trackLayers.v14=bakedCampus.group;trackLayers.v14fix=detailFix.group;trackLayers.v15=v15Patch.group;
+ trackLayers.v13=visualTrack.group;trackLayers.v14=bakedCampus.group;trackLayers.v14fix=detailFix.group;trackLayers.v15=v15Patch.group;trackLayers.v16=v16Turn.group;
  if(!liteMode){
    const roads=assets['普通道路和步道'], landscape=assets['绿化和附属建筑'], region=assets['校外建筑和地景'], finish=assets['起终点和发车格'];
    Object.assign(trackLayers,{connect:roads,scenery:landscape,region,finish});
@@ -306,9 +308,17 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
  if(!liteMode&&!refined)throw new StageFailure('上坡与周边细节匹配');
  try{if(!v16Turn.update(trackLayers))throw Error('missing turn');}
  catch(err){throw new StageFailure('直角弯与环岛边界匹配',err);}
- seatTimingPaint(v16Turn.group.getObjectByName('v16_circuit_deck')??bakedCampus.group.getObjectByName('v14_circuit_deck'),trackLayers.finish);
+ try{if(!v17Detail.update(trackLayers))throw Error('missing campus refinements');}
+ catch(err){throw new StageFailure('球场及道路边界匹配',err);}
+ surfaceFinish(v17Detail.group,{mobile:lower});
+ const raceDeck=v16Turn.group.getObjectByName('v16_circuit_deck')??bakedCampus.group.getObjectByName('v14_circuit_deck');
+ if(liteMode){
+  const decals=[];base.traverse(o=>{if(o.isMesh&&/^Timing_[0-9]+_[0-9]+$/.test(o.name))decals.push(o.name);});
+  seatTimingPaint(raceDeck,base,decals);
+ }else seatTimingPaint(raceDeck,trackLayers.finish);
  surfaceFinish(bakedCampus.group,{mobile:lower});surfaceFinish(detailFix.group,{mobile:lower});surfaceFinish(v15Patch.group,{mobile:lower});surfaceFinish(v16Turn.group,{mobile:lower});
  installMeshFence(T,v16Turn.group);
+ if(!installMeshFence(T,v17Detail.group))throw new StageFailure('篮球场围网匹配');
  if(!installMeshFence(T,liteMode?visualTrack.group:base))throw new StageFailure('赛道围网匹配');
  scene.add(...scenes);
  const amb=new T.HemisphereLight(0xd9e7f0,0x555948,1.92);
@@ -370,10 +380,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
  renderer.render(scene,camera);
  if(shaderProblem||renderer.getContext().isContextLost()){renderer.dispose();throw new StageFailure('首帧渲染校验');}
  viewport.append(canvas);fallback.hidden=true;
- document.body.dataset.trackDetail=liteMode?'v16-lite':'v16';
+ document.body.dataset.trackDetail=liteMode?'v17-lite':'v17';
  if(!liteMode)document.body.dataset.region='v11';
  document.body.dataset.car='formula-v11';
- campusLive(liteMode?'v16-lite':'v16');
+ campusLive(liteMode?'v17-lite':'v17');
  return {
    jump(){jump=true;},frame(s,dt){
      const w=$('viewport').clientWidth,h=$('viewport').clientHeight;

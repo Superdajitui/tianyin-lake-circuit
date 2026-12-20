@@ -1,4 +1,4 @@
-# 天印湖街道赛 · V16
+# 天印湖街道赛 · V17
 [在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/)
 
 南京工程学院江宁校区道路概念。用户提供标注用于选线，未打包卫星截图。比例由图上两处校门控制点粗估，中心线约 3.6 km；道路宽度、建筑高度与地面高差未测绘。仅供虚拟驾驶，不用于施工或赛道认证。
@@ -13,7 +13,7 @@
 
 试玩建议：可用「俯瞰」查看完整走线；手机和平板支持横竖屏触控驾驶。
 
-## V16 正式版
+## V17 正式版
 
 [赛道和校园近景](https://superdajitui.github.io/tianyin-lake-circuit/campus.html)
 
@@ -26,6 +26,10 @@
 - 赛车采用木瓜橙与碳黑涂装，纵向加减速由 [Cannon-es 0.20.0](https://github.com/pmndrs/cannon-es/releases/tag/v0.20.0) 固定步长刚体求解，按车重、轮端功率、轮胎抓地、风阻、下压力和坡道计算。贴墙检测仍按赛车轮廓。图书馆环岛按标注换成独立的约 90° 右转、圆岛下半圈和右上方出口；需要提前制动。
 - 三段计时以正式 S1/S2/S3 线为准。紫色代表本设备最快，绿色代表本轮个人最快，黄色代表较慢。颜色参考 [F1 官方术语表](https://www.formula1.com/en/latest/article/f1-glossary-p-t.GBhLQtpeu9b8LrK5VM0F1)。未接入在线排行榜。
 - 地形按 OpenStreetMap 路网的水平位置对齐，以公开 Copernicus DEM GLO‑30（N31E118）约束大地形，按用户标注重现两处坡向。校园道路高程与坡度经过建模，仅供驾驶模拟。
+
+- 按 OSM 与卫星参照修整北区球场和道路：移除方形占位建筑，重建六片篮球场与低层配套楼，清理操场及赛道的草地交叠，增加沿道路的树木和步道。
+- 侧擦护栏时按接触角度消减碰撞速度，并保留沿墙方向的移动；正撞会明显减速，车体和四轮仍按实际模型轮廓检测。回归测试：`node source/qa-contact-v17.mjs`。
+- 原创 V6 混动风格引擎音按转速、油门和换挡变化，弱化高频哨声，不使用转播音轨。声学方向参考 [2026 动力单元介绍](https://www.formula1.com/en/latest/article/2026-regulations-explained-all-you-need-to-know-about-f1s-new-power-units.14jfv7a36905uDJDdNyfQd.html) 和 [诺里斯圣保罗官方车载](https://www.formula1.com/en/video/onboard-norris-2026-pirelli-pole-position-award-lap-at-the-sao-paulo-grand-prix.1881240013983963969)。
 
 ## 数据与许可
 

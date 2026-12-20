@@ -26,3 +26,6 @@
 - The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 - 开放地图校准：[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。教学楼立面参考[南京工程学院校园风光](https://www.njit.edu.cn/info/1033/23483.htm)，未嵌入照片。
 - 预览渲染的 CC0 材质来自 [Poly Haven](https://polyhaven.com/) 和 [ambientCG](https://ambientcg.com/)。Three.js 及附带第三方解码器的署名随各源文件保留。网格以 [meshoptimizer](https://github.com/zeux/meshoptimizer) 压缩。
+
+
+进入网页后，左下角出现“校园 V8 已加载”表示新版场景已就绪；下载期间可先开车。

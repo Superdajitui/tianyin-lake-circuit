@@ -1,0 +1,61 @@
+{
+  "removedInstances": 26,
+  "groups": [
+    {
+      "node": "v14_foliage_batch_scenery_0",
+      "expectedCount": 533,
+      "drop": [
+        388,
+        392,
+        404,
+        414,
+        415,
+        424,
+        425,
+        430,
+        431
+      ]
+    },
+    {
+      "node": "v14_foliage_batch_scenery_1",
+      "expectedCount": 142,
+      "drop": [
+        103,
+        104,
+        108,
+        118,
+        119
+      ]
+    },
+    {
+      "node": "v14_foliage_batch_scenery_3",
+      "expectedCount": 296,
+      "drop": [
+        275,
+        276,
+        285,
+        286,
+        289,
+        290,
+        293,
+        294
+      ]
+    },
+    {
+      "node": "v14_foliage_batch_scenery_6",
+      "expectedCount": 296,
+      "drop": [
+        260,
+        261,
+        262
+      ]
+    },
+    {
+      "node": "v14_foliage_batch_scenery_7",
+      "expectedCount": 45,
+      "drop": [
+        39
+      ]
+    }
+  ]
+}

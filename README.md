@@ -1,26 +1,27 @@
-# 天印湖街道赛 · V18
+# 天印湖街道赛 · V19
 [在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/)
 
 南京工程学院江宁校区道路概念。用户提供标注用于选线，未打包卫星截图。比例由图上两处校门控制点粗估，中心线约 3.6 km；道路宽度、建筑高度与地面高差未测绘。仅供虚拟驾驶，不用于施工或赛道认证。
 
 - 驾驶：WASD / 方向键或触控；移动端左杆左右转向，右杆上推油门、下拉刹车；S / ↓ 或下拉右杆停住后继续保持可倒车；R 复位；C 在追车和车载之间切换。
 - 视角：驾驶时只有追车、车载两种视角；退出驾驶后可自由查看校园。触屏右划向右转，双指捏合缩放，双指同向拖动时画面跟随手势。鼠标拖动和滚轮操作保留。
+- 手柄：浏览器按 [W3C 标准布局](https://www.w3.org/TR/gamepad/#remapping) 识别；连接后在页面按一下手柄键。左摇杆或十字键转向，RT/R2 加速，LT/L2 刹车，断开后回到零输入。连接后的「手柄检测」会暂停赛车，对照摇杆和扳机的原始值、游戏输入；8% 方向中位和 2% 扳机抖动过滤之外是 1:1 映射。
 - 每圈经过三个检查点后才计入成绩；复位清空当前场次。
 - 仓库根目录是完整静态站点，无后端。可用 GitHub Pages 发布，也可在本地运行 `python3 -m http.server 8000`。
 - `source/Tianyin-T10.sculta` 是 Sculta 0.4.7 可编辑网格源。导出：`sculta eval --strict --scene --out route-v07.glb source/Tianyin-T10.sculta`。模型是米制，GLB 为 Y-up。
 - `assets/track-v16/course-v16.json` 是现用闭环中心线和计时线，`assets/track-v16/fence-faces-v16.json` 须与之成对发布；`drive.mjs` 是物理与计时模块。`assets/route-v07.glb` 可导入 Blender。
-- WebGL 不可用时切换平面驾驶视图。Three.js 的 MIT 许可在 `vendor/LICENSE-three.txt`。
+- 驾驶使用 WebGL 3D；加载失败会保留重试。Three.js 的 MIT 许可在 `vendor/LICENSE-three.txt`。
 
 试玩建议：可用「俯瞰」查看完整走线；手机和平板支持横竖屏触控驾驶。
 
-## V18 正式版
+## V19 更新
 
 [赛道和校园近景](https://superdajitui.github.io/tianyin-lake-circuit/campus.html)
 
 - 完整场景和赛车全部加载后才播放 22 秒无声赛道介绍，再选「自由浏览校园」或「驶上赛道」；可以跳过或重播。浏览页可一键查看校外白模。
 - 保留 3.61 km 闭环线路、原围栏和驾驶计时，取消连续边线，按 GLB 车身和四轮轮廓与围栏内缘碰撞；起终点标记保留。
 - 手机和平板分层放置方向键、脚踏、模式切换与复位，按住脚踏时禁用网页文字选择。
-- 用 Blender 重整赛道路面、图书馆西南环岛与林冠，按标注重做两处坡段。首帧准备完成前锁定驾驶和浏览入口。资源缺失时可重试，也可明确选择 ?flat=1 平面模式；?lite=1 提供完整预载的轻量 3D 版本。
+- 用 Blender 重整赛道路面、图书馆西南环岛与林冠，按标注重做两处坡段。首帧准备完成前锁定驾驶和浏览入口。资源缺失时可重试；`?lite=1` 提供完整预载的轻量 3D 版本。
 - 校园道路与周边白模仅用于模拟；部分楼高和道路尺寸为估计。未发布原卫星照片或原地图快照。
 
 - 赛车采用木瓜橙与碳黑涂装，纵向加减速由 [Cannon-es 0.20.0](https://github.com/pmndrs/cannon-es/releases/tag/v0.20.0) 固定步长刚体求解，按车重、轮端功率、轮胎抓地、风阻、下压力和坡道计算。贴墙检测仍按赛车轮廓。图书馆环岛按标注换成独立的约 90° 右转、圆岛下半圈和右上方出口；需要提前制动。
@@ -28,9 +29,12 @@
 - 地形按 OpenStreetMap 路网的水平位置对齐，以公开 Copernicus DEM GLO‑30（N31E118）约束大地形，按用户标注重现两处坡向。校园道路高程与坡度经过建模，仅供驾驶模拟。
 
 - 按 OSM 与卫星参照修整北区球场和道路：移除方形占位建筑，重建六片篮球场与低层配套楼，清理操场及赛道的草地交叠，增加沿道路的树木和步道。
-- 双摇杆轴位量线性映射，松手回中，可同时转向和加减速。验证输入：`node source/qa-joysticks-v18.mjs`。
+- 双摇杆轴位量线性映射，松手回中，可同时转向和加减速。右侧油门/刹车的纵向可用行程加长；保留车轮打滑限制，调高模拟制动抓地以缩短全刹停车距离。验证输入：`node source/qa-joysticks-v18.mjs`。
 - 侧擦护栏时按接触角度消减碰撞速度，并保留沿墙方向的移动；正撞会明显减速，车体和四轮仍按实际模型轮廓检测。回归测试：`node source/qa-contact-v17.mjs`。
 - 原创 V6 混动风格引擎音按转速、油门和换挡变化，弱化高频哨声，不使用转播音轨。声学方向参考 [2026 动力单元介绍](https://www.formula1.com/en/latest/article/2026-regulations-explained-all-you-need-to-know-about-f1s-new-power-units.14jfv7a36905uDJDdNyfQd.html) 和 [诺里斯圣保罗官方车载](https://www.formula1.com/en/video/onboard-norris-2026-pirelli-pole-position-award-lap-at-the-sao-paulo-grand-prix.1881240013983963969)。
+
+- 对照卫星图与 OpenStreetMap 重建润园运动区（14 个篮球场、12 个排球场、3 个网球场）和门诊部轮廓，补步道与林带；保持原赛道几何和碰撞边界。
+- 首次加载时并行准备赛道与 3D 场景；基础校园与绿化只下载当前可见几何，旧版覆盖节点保留为隐藏锚点。完整、轻量 3D 都仍要求各自的全部场景和首帧通过检查后才能进入。
 
 ## 数据与许可
 

@@ -1,0 +1,87 @@
+/* On touch layouts, reserve separate vertical bands for joysticks, tools and gauges. */
+@media (any-pointer:coarse),(max-width:700px),(max-height:510px) and (orientation:landscape){
+  #app {--edge-l:max(10px,calc(env(safe-area-inset-left) + 6px));--edge-r:max(10px,calc(env(safe-area-inset-right) + 6px));
+    --pedal-base:max(24px,calc(env(safe-area-inset-bottom) + 10px));--pedal-height:clamp(105px,17dvh,143px);
+    --joy-horizontal:clamp(130px,39vw,193px);--joy-vertical:clamp(63px,19vw,92px);--tool-height:40px;--tool-gap:8px;
+    --tools-y:calc(var(--pedal-base) + var(--pedal-height) + var(--tool-gap));
+    --gauges-y:calc(var(--tools-y) + var(--tool-height) + var(--tool-gap));}
+  #app :is(.touch,.touch .joy,.touch .joy *,nav button,.experience-tools button,#reset){
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+  }
+  body[data-phase=drive] #app>.touch{display:flex;}
+  .touch{
+    position:absolute;display:none;justify-content:space-between;gap:8px;
+    left:var(--edge-l);right:var(--edge-r);bottom:var(--pedal-base);
+    z-index:5;width:auto;pointer-events:none;touch-action:none;
+  }
+  .joy{
+    position:relative;flex:none;min-width:0;height:var(--pedal-height);border:1px solid #a9c4be78;
+    background:#0a1d27c9;border-radius:18px;box-shadow:0 6px 20px #010b15b8,inset 0 1px #edffe03a;
+    color:#e6f4e9;touch-action:none;pointer-events:auto;overscroll-behavior:none;cursor:grab;
+    -webkit-tap-highlight-color:transparent;
+    text-shadow:0 1px 3px #081121;
+  }
+  .joy-steer{width:var(--joy-horizontal)}
+  .joy-pedal{width:var(--joy-vertical)}
+  .joy:focus-visible{outline:2px solid #dffea6;outline-offset:3px;}
+  .joy[data-active=true]{border-color:#d8f2bbba;cursor:grabbing}
+  .joy-decor{position:absolute;inset:0;pointer-events:none}
+  .joy-decor i{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:30px;background:#040a11b7;border:1px solid #81a19e35}
+  .joy-steer i{width:calc(100% - 12px);height:32px}
+  .joy-pedal i{height:calc(100% - 10px);width:32px}
+  .joy-decor b,.joy-caption{position:absolute;z-index:2;font:700 12px/1 system-ui,sans-serif;opacity:.8;white-space:nowrap}
+  .joy-steer b{top:50%;transform:translateY(-54%);font-size:25px;color:#c8dfd3}
+  .joy-steer .joy-minus{left:10px}
+  .joy-steer .joy-plus{right:10px}
+  .joy-caption{left:50%;bottom:10px;transform:translateX(-50%);letter-spacing:.09em}
+  .joy-pedal b{left:50%;transform:translateX(-50%);padding:2px 4px;border-radius:5px;background:#0f2431b8}
+  .joy-pedal .joy-plus{top:5px;color:#dfffa7}
+  .joy-pedal .joy-minus{bottom:5px;color:#ffb3a6}
+  .joy-knob{position:absolute;z-index:3;top:50%;left:50%;display:grid;place-items:center;pointer-events:none;
+    width:44px;height:44px;border:1px solid #f0ffc9;border-radius:50%;color:#202c1f;
+    background:radial-gradient(circle at 42% 25%,#edffda,#c8e695 71%,#a6c77a);
+    box-shadow:0 4px 13px #0009,inset 0 1px #fff9;will-change:transform;transition:transform 110ms ease-out;
+  }
+  .joy-knob svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .joy-steer .joy-knob{transform:translate(calc(-50% + var(--joy-shift, 0px)),-50%)}
+  .joy-pedal .joy-knob{transform:translate(-50%,calc(-50% + var(--joy-shift, 0px)))}
+  .joy[data-active=true] .joy-knob{transition:none}
+  .joy-pedal[data-direction=negative] .joy-knob{background:radial-gradient(circle at 42% 25%,#ffe0d6,#f4a78e 75%);border-color:#ffe6dd;}
+  body[data-phase=drive] .experience-tools{
+    top:auto;bottom:var(--tools-y);left:var(--edge-l);max-width:calc(100% - var(--edge-l) - var(--edge-r) - 70px);
+    flex-wrap:nowrap;gap:5px;z-index:4;
+  }
+  body[data-phase=drive] .experience-tools button,#app #reset{min-height:var(--tool-height);white-space:nowrap;font-size:13px;padding:0 9px}
+  body[data-phase=drive] .instructions{right:var(--edge-r);top:auto;bottom:var(--tools-y);z-index:4}
+  .instructions .keyhint{display:none}
+  body[data-phase=drive] .mini,body[data-phase=drive] .speedometer{bottom:var(--gauges-y);pointer-events:none}
+  body[data-phase=drive] .mini{left:var(--edge-l)}
+  body[data-phase=drive] .speedometer{right:var(--edge-r)}
+  #app>footer{bottom:max(3px,calc(env(safe-area-inset-bottom) + 1px));left:var(--edge-l);line-height:1.15;font-size:9px}
+}
+@media (any-pointer:coarse) and (min-width:701px) and (min-height:511px){
+  body[data-phase=drive] .mini{width:clamp(142px,19vw,208px)}
+}
+@media (max-height:550px) and (orientation:landscape){
+  #app{--pedal-base:max(20px,calc(env(safe-area-inset-bottom) + 6px));--pedal-height:clamp(85px,24dvh,113px);--joy-horizontal:clamp(141px,26vw,181px);--joy-vertical:clamp(62px,11vw,87px);--tool-height:36px;--tool-gap:5px}
+  body[data-phase=drive] .mini{width:102px;padding:5px}
+  body[data-phase=drive] .mini canvas{margin:3px 0 1px}
+  body[data-phase=drive] .mini .sectors{display:none}
+  body[data-phase=drive] .speedometer{min-width:94px;padding:7px 9px}
+  body[data-phase=drive] .speedometer strong{font-size:35px}
+  body[data-phase=drive] .notice{top:65px}
+  .joy-caption{bottom:7px}
+}
+@media (max-height:550px) and (orientation:landscape) and (min-width:701px){
+  body[data-phase=drive] .telemetry{top:70px;left:var(--edge-l);gap:5px}
+  body[data-phase=drive] .metric{min-width:auto;padding:5px 8px}
+  body[data-phase=drive] .metric strong{font-size:15px}
+  body[data-phase=drive] .metric span{font-size:9px}
+}
+@media (max-height:385px) and (orientation:landscape){
+  body[data-phase=drive] .mini{width:84px}
+  body[data-phase=drive] .mini .mini-head{display:none}
+}
+.geo-credit{color:inherit;text-underline-offset:2px}
+
+@media (prefers-reduced-motion:reduce){.joy-knob{transition:none}}

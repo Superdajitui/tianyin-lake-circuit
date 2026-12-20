@@ -1,10 +1,10 @@
-# 天印湖街道赛 · V17
+# 天印湖街道赛 · V18
 [在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/)
 
 南京工程学院江宁校区道路概念。用户提供标注用于选线，未打包卫星截图。比例由图上两处校门控制点粗估，中心线约 3.6 km；道路宽度、建筑高度与地面高差未测绘。仅供虚拟驾驶，不用于施工或赛道认证。
 
-- 驾驶：WASD / 方向键或触控；S / ↓ 停住后继续按可倒车；R 复位；C 在追车和车载之间切换。
-- 视角：驾驶时只有追车、车载两种视角；退出驾驶后可自由查看校园。触屏右划向右转，双指捏合缩放。鼠标拖动和滚轮操作保留。
+- 驾驶：WASD / 方向键或触控；移动端左杆左右转向，右杆上推油门、下拉刹车；S / ↓ 或下拉右杆停住后继续保持可倒车；R 复位；C 在追车和车载之间切换。
+- 视角：驾驶时只有追车、车载两种视角；退出驾驶后可自由查看校园。触屏右划向右转，双指捏合缩放，双指同向拖动时画面跟随手势。鼠标拖动和滚轮操作保留。
 - 每圈经过三个检查点后才计入成绩；复位清空当前场次。
 - 仓库根目录是完整静态站点，无后端。可用 GitHub Pages 发布，也可在本地运行 `python3 -m http.server 8000`。
 - `source/Tianyin-T10.sculta` 是 Sculta 0.4.7 可编辑网格源。导出：`sculta eval --strict --scene --out route-v07.glb source/Tianyin-T10.sculta`。模型是米制，GLB 为 Y-up。
@@ -13,7 +13,7 @@
 
 试玩建议：可用「俯瞰」查看完整走线；手机和平板支持横竖屏触控驾驶。
 
-## V17 正式版
+## V18 正式版
 
 [赛道和校园近景](https://superdajitui.github.io/tianyin-lake-circuit/campus.html)
 
@@ -28,6 +28,7 @@
 - 地形按 OpenStreetMap 路网的水平位置对齐，以公开 Copernicus DEM GLO‑30（N31E118）约束大地形，按用户标注重现两处坡向。校园道路高程与坡度经过建模，仅供驾驶模拟。
 
 - 按 OSM 与卫星参照修整北区球场和道路：移除方形占位建筑，重建六片篮球场与低层配套楼，清理操场及赛道的草地交叠，增加沿道路的树木和步道。
+- 双摇杆轴位量线性映射，松手回中，可同时转向和加减速。验证输入：`node source/qa-joysticks-v18.mjs`。
 - 侧擦护栏时按接触角度消减碰撞速度，并保留沿墙方向的移动；正撞会明显减速，车体和四轮仍按实际模型轮廓检测。回归测试：`node source/qa-contact-v17.mjs`。
 - 原创 V6 混动风格引擎音按转速、油门和换挡变化，弱化高频哨声，不使用转播音轨。声学方向参考 [2026 动力单元介绍](https://www.formula1.com/en/latest/article/2026-regulations-explained-all-you-need-to-know-about-f1s-new-power-units.14jfv7a36905uDJDdNyfQd.html) 和 [诺里斯圣保罗官方车载](https://www.formula1.com/en/video/onboard-norris-2026-pirelli-pole-position-award-lap-at-the-sao-paulo-grand-prix.1881240013983963969)。
 

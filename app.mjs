@@ -1,3 +1,4 @@
+import {touchDrive,driveInput} from './joysticks-v18.mjs?v=18';
 import {raceAudio} from './engine-audio-v17.mjs?v=17';
 import {paintPapaya} from './livery-papaya-v15.mjs?v=15';
 import {installMeshFence} from './fence-mesh-v17.mjs?v=17';
@@ -8,24 +9,24 @@ import {loadBodyCollision} from './body-collision-v16.mjs?v=16';
 import {clearLitePaint,clearBasePaint,loadVisualTrack} from './track-visual-v13.mjs?v=13';
 import {replacedRoadBatchNames} from './roads-v11-replaced.mjs';
 import {surfaceFinish} from './photo-look.mjs?v=13';
-import {loadCampus,loadScenery,loadRoads,loadRegion,loadTrackFinish,campusLive,campus2D} from './campus-model.mjs?v=17';
+import {loadCampus,loadScenery,loadRoads,loadRegion,loadTrackFinish,campusLive,campus2D} from './campus-model.mjs?v=18';
 import {createBroadcast} from './broadcast.mjs?v=13';
-import {orbit,orbitZoom,orbitMove,orbitHome,activateOrbit} from './modes-v16.mjs?v=16';
+import {orbit,orbitZoom,orbitMove,orbitHome,activateOrbit} from './modes-v18.mjs?v=18';
 import {createDrive} from './drive.mjs?v=17';
 import {raceFrameSeconds,SPEEDOMETER_MAX,followCamera} from './drive-timing-v15.mjs?v=15';
 const $=id=>document.getElementById(id);
 const C=['#ff8171','#ffd680','#6ce2ee'];
 const KM=3.6;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const feedback=()=>{for(const button of controls){if([...held.values()].includes(button.dataset.action))button.dataset.held='true';else delete button.dataset.held;}};
 let terrainHeight=null,terrainDelta=null,visibleFences=null;
 let sceneReady=false;
 const params=new URLSearchParams(location.search);
 const liteMode=params.get('lite')==='1',flatMode=params.get('flat')==='1';
 let track,drive,world,live=false,mode='map',phase='loading',intro=null,noticeUntil=0,time=0,anim=0,statusCache='';
-const held=new Map(),keys=new Set();
+const keys=new Set();
 const parts=[...document.querySelectorAll('[data-sector]')];
-const overlay=$('welcome'), fallback=$('fallback'), notice=$('notice'), controls=[...document.querySelectorAll('[data-action]')];
+const overlay=$('welcome'), fallback=$('fallback'), notice=$('notice');
+const sticks=touchDrive(document.querySelector('.touch'),()=>live);
 const observerButton=$('start');
 const engineAudio=raceAudio($('engine-sound'));
 $('engine-sound').addEventListener('click',()=>engineAudio.toggle());
@@ -45,41 +46,14 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyC')selectMode(mode==='chase'?'hood':'chase');
 });
 addEventListener('keyup',e=>{if(keyMap[e.code])keys.delete(keyMap[e.code])});
-function clear(){keys.clear();held.clear();controls.forEach(b=>delete b.dataset.held)}
+function clear(){keys.clear();sticks.reset();}
 addEventListener('blur',clear);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();time=0;engineAudio.hidden();}else if(live){engineAudio.visible();}});
-for(const b of controls){
-  const unhold=id=>{if(held.delete(id))feedback();};
-  const drop=e=>unhold(e.pointerId);
-  const keyboardId='k-'+b.dataset.action;
-  b.addEventListener('keydown',e=>{
-    if(!live||!['Enter',' '].includes(e.key))return;
-    e.preventDefault();held.set(keyboardId,b.dataset.action);feedback();
-  });
-  b.addEventListener('keyup',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();unhold(keyboardId);}});
-  b.addEventListener('blur',()=>unhold(keyboardId));
-  for(const event of ['selectstart','contextmenu','dragstart'])b.addEventListener(event,e=>e.preventDefault());
-  b.addEventListener('touchstart',e=>{if(live)e.preventDefault();},{passive:false});
-  b.addEventListener('pointerdown',e=>{
-    if(!live||(e.pointerType==='mouse'&&e.button!==0))return;
-    e.preventDefault();b.setPointerCapture?.(e.pointerId);held.set(e.pointerId,b.dataset.action);feedback();
-  });
-  b.addEventListener('pointermove',e=>{
-    if(!live||!held.has(e.pointerId)||e.pointerType==='mouse')return;
-    for(const peer of b.parentElement.querySelectorAll('button[data-action]')){
-      const r=peer.getBoundingClientRect();
-      if(e.clientX>r.left+4&&e.clientX<r.right-4&&e.clientY>r.top+4&&e.clientY<r.bottom-4&&held.get(e.pointerId)!==peer.dataset.action){
-        held.set(e.pointerId,peer.dataset.action);feedback();break;
-      }
-    }
-  });
-  for(const evt of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evt,drop);
-}
-// Touch taps on HUD controls should also work directly after a swipe or a pedal hold.
+// Touch taps on HUD controls should also work directly after a swipe or a joystick hold.
 // Some mobile browsers omit the synthesized click in that sequence.
 const hud=$('app'), pendingTaps=new Map();
 let manualTap=null;
-const hudButton=target=>target?.closest?.('button:not([data-action])');
+const hudButton=target=>target?.closest?.('button');
 hud.addEventListener('pointerdown',e=>{
  const button=hudButton(e.target);
  if(e.pointerType==='mouse'||!button||button.disabled)return;
@@ -103,7 +77,6 @@ hud.addEventListener('click',e=>{
  if(!manualTap||!e.isTrusted||!e.detail||performance.now()-manualTap.time>=500||e.pointerType==='mouse'&&!e.sourceCapabilities?.firesTouchEvents)return;
  if(Math.hypot(e.clientX-manualTap.x,e.clientY-manualTap.y)<14){e.preventDefault();e.stopImmediatePropagation();}
 },true);
-function active(a){return keys.has(a)||[...held.values()].includes(a)}
 const fmt=s=>{if(s==null)return '—';s=Math.max(0,Math.floor(s*1000+1e-5));return String(Math.floor(s/60000))+':'+String(Math.floor(s/1000)%60).padStart(2,'0')+'.'+String(s%1000).padStart(3,'0')};
 function selectMode(m){
  mode=m;document.body.dataset.mode=m;
@@ -121,7 +94,7 @@ function changePhase(next){
  document.body.dataset.phase=next;
  overlay.hidden=next!=='loading';$('experience-choice').hidden=next!=='choice';
  $('switch-experience').textContent=live?'自由浏览校园':'驶上赛道';
- if(next==='drive'){selectMode('chase');engineAudio.enter();say('按下油门开始计时',1.7);}else engineAudio.leave();
+ if(next==='drive'){selectMode('chase');engineAudio.enter();say(matchMedia('(any-pointer:coarse)').matches?'右杆上推开始计时':'按下油门开始计时',1.7);}else engineAudio.leave();
  if(next==='browse'||next==='choice')selectMode('map');
  if(next==='choice')$('choose-drive').focus({preventScroll:true});
  if(next==='browse'||next==='drive')$('switch-experience').focus({preventScroll:true});
@@ -380,10 +353,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
  renderer.render(scene,camera);
  if(shaderProblem||renderer.getContext().isContextLost()){renderer.dispose();throw new StageFailure('首帧渲染校验');}
  viewport.append(canvas);fallback.hidden=true;
- document.body.dataset.trackDetail=liteMode?'v17-lite':'v17';
+ document.body.dataset.trackDetail=liteMode?'v18-lite':'v18';
  if(!liteMode)document.body.dataset.region='v11';
  document.body.dataset.car='formula-v11';
- campusLive(liteMode?'v17-lite':'v17');
+ campusLive(liteMode?'v18-lite':'v18');
  return {
    jump(){jump=true;},frame(s,dt){
      const w=$('viewport').clientWidth,h=$('viewport').clientHeight;
@@ -448,7 +421,8 @@ function frame(now){
  if(!drive||document.hidden)return;
  if(phase==='broadcast')intro.tick(now);
  const dt=raceFrameSeconds(now,time)||((time&&now-time<=750)?Math.min(.25,(now-time)/1000):0);time=now;
- const i={throttle:active('gas')?1:0,brake:active('brake')?1:0,steer:Number(active('right'))-Number(active('left'))};
+ const {steer,pedal}=sticks.values();
+ const i=driveInput(steer,pedal,action=>keys.has(action));
  const s=live?drive.step(dt,i):drive.state;
  const tone=live?engineAudio.update(s.speed,i.throttle,i.brake,dt):null;
  world?.frame(s,dt);

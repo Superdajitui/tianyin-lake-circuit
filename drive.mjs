@@ -1,8 +1,9 @@
+import {createSectorTiming} from './sector-timing-v14.mjs?v=14';
 import {SPEEDOMETER_MAX} from './drive-timing.mjs?v=11';
 // Campus kart, metres and seconds. No external runtime. Forward=(sin h,0,cos h).
 // Controls: [0..1] throttle/brake, [-1..1] steer (positive turns RIGHT).
 // speed is signed m/s; elapsed is current lap seconds; best=null until first lap.
-export function createDrive(track,{fences=null}={}) {
+export function createDrive(track,{fences=null,bodyWalls=null,sectorRecords=[],onSectorRecords=()=>{},elevation=null}={}) {
   if (!track || !Array.isArray(track.points)) throw new TypeError('Expected track.points');
   const P=[], seg=[], widths=Number(track.halfWidth);
   const half=Number.isFinite(widths)&&widths>0 ? widths : 4.5;
@@ -19,15 +20,24 @@ export function createDrive(track,{fences=null}={}) {
     seg.push({x:a[0],z:a[2],y:a[1],dy:b[1]-a[1],ux:dx/len,uz:dz/len,len,start:length});
     length+=len;
   }
+  const indices=track.sectors?.slice(1,3)??[];
+  const marks=indices.length===2&&indices[0]>0&&indices[1]>indices[0]&&indices[1]<P.length&&P.length===track.points.length?indices.map(i=>seg[i].start):[length/3,length*2/3];
+  const sectorTiming=createSectorTiming(length,marks,sectorRecords,onSectorRecords);
+  const height=(x,z,fallback)=>fallback+(elevation?.(x,z)??0);
+  const roadGrade=(x,z,heading)=>{
+    if(!elevation)return 0;
+    const dx=Math.sin(heading)*1.08,dz=Math.cos(heading)*1.08;
+    return (elevation(x+dx,z+dz)-elevation(x-dx,z-dz))/2.16;
+  };
   const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
   const num=(x)=>Number.isFinite(+x)?+x:0;
   const angle=x=>Math.atan2(Math.sin(x),Math.cos(x));
   const approach=(x,y,v)=>x<y?Math.min(y,x+v):Math.max(y,x-v);
-  const state={}; let ix,s,lastGate,wheel,stopDelay,started,wallTimer;
+  const state={}; let ix,s,wheel,stopDelay,started,wallTimer;
   const n=seg.length, wrap=i=>(i+n)%n;
   function reset() {
-    const a=seg[0]; ix=0;s=0;lastGate=0;wheel=0;stopDelay=0;started=false;wallTimer=0;
-    Object.assign(state,{x:a.x,y:a.y,z:a.z,heading:Math.atan2(a.ux,a.uz),speed:0,lap:1,elapsed:0,best:null,last:null,crash:0,progress:0,distance:0,trackLength:length,segment:0,steering:0,onKerb:false,session:0,completed:0});
+    const a=seg[0]; ix=0;s=0;sectorTiming.reset();wheel=0;stopDelay=0;started=false;wallTimer=0;
+    Object.assign(state,{x:a.x,y:height(a.x,a.z,a.y),z:a.z,heading:Math.atan2(a.ux,a.uz),speed:0,lap:1,elapsed:0,best:null,last:null,crash:0,progress:0,distance:0,trackLength:length,segment:0,steering:0,grade:roadGrade(a.x,a.z,Math.atan2(a.ux,a.uz)),onKerb:false,session:0,completed:0,sectors:sectorTiming.state});
     return state;
   }
   function project(x,z) {
@@ -57,10 +67,11 @@ export function createDrive(track,{fences=null}={}) {
   function tick(h,input) {
     const gas=clamp(num(input.throttle),0,1),br=clamp(num(input.brake),0,1);
     const requested=clamp(num(input.steer),-1,1);
-    wheel+=(requested-wheel)*(1-Math.exp(-10*h));state.steering=wheel;
+    const oldSteer=wheel;wheel+=(requested-wheel)*(1-Math.exp(-10*h));state.steering=wheel;
     let v=state.speed, av=Math.abs(v);
     if(gas>.04||av>.10)started=true;
-    if(started){state.elapsed+=h;state.session+=h;}
+    const timeBefore=state.session;
+    if(started)state.session+=h;
     state.crash=Math.max(0,state.crash-h*2.0);
     wallTimer=Math.max(0,wallTimer-h);
     // Dual pedal braking; brake doubles as reverse only after settling to rest.
@@ -74,23 +85,35 @@ export function createDrive(track,{fences=null}={}) {
       if(v<-.02) v=Math.min(0,v+10.0*gas*h);
       else v=clamp(v+(gas*10.4*(1-Math.max(v,0)/40.5)-drag)*h,0,SPEEDOMETER_MAX);
     }else{v=approach(v,0,(drag+.18)*h);stopDelay=0;}
+    if(br<.04&&(gas>.01||v>.18)&&v>0)v=clamp(v-9.81*state.grade*h,0,SPEEDOMETER_MAX);
     av=Math.abs(v);
     const maxSteer=.53/(1+.026*av), yawDemand=v/1.68*Math.tan(wheel*maxSteer);
     const yaw=Math.sign(yawDemand)*Math.min(Math.abs(yawDemand),1.95,17.8/Math.max(2,av));
+    const oldPose={x:state.x,z:state.z,heading:state.heading,steer:oldSteer};
     state.heading=angle(state.heading-yaw*h);
     if(state.onKerb)v*=Math.exp(-.22*h);
     let fx=Math.sin(state.heading),fz=Math.cos(state.heading);
     let x=state.x+fx*v*h,z=state.z+fz*v*h;
     let out=project(x,z);
-    let hit=fences?.clip(state.x,state.z,x,z);
-    if(!fences&&out.d>bound){
+    const advanced={x,z,heading:state.heading,steer:wheel};
+    let hit=bodyWalls?bodyWalls.sweep(oldPose,advanced):fences?.clip(state.x,state.z,x,z);
+    if(!fences&&!bodyWalls&&out.d>bound){
       const nx=(x-out.px)/out.d,nz=(z-out.pz)/out.d;
       hit={x:out.px+nx*bound,z:out.pz+nz*bound,nx,nz};
     }
     if(hit){
       const {nx,nz}=hit;
       const remX=x-hit.x,remZ=z-hit.z;x=hit.x;z=hit.z;
-      if(fences){
+      if(bodyWalls){
+        // Keep the exact hull clear while consuming any leftover motion along
+        // the wall, without rotating the contact patch through its face.
+        state.heading=hit.heading;wheel=hit.steer;state.steering=wheel;
+        const normal=remX*nx+remZ*nz;
+        const tx=x+remX-normal*nx,tz=z+remZ-normal*nz;
+        const settled={x,z,heading:state.heading,steer:wheel};
+        const next=bodyWalls.sweep(settled,{...settled,x:tx,z:tz});
+        x=next?.x??tx;z=next?.z??tz;out=project(x,z);
+      }else if(fences){
         const normal=remX*nx+remZ*nz;
         const tx=x+remX-normal*nx,tz=z+remZ-normal*nz;
         const next=fences.clip(x,z,tx,tz);
@@ -105,26 +128,21 @@ export function createDrive(track,{fences=null}={}) {
         }
         v*=Math.exp(-h*(.9+3.5*dot*dot));
         const tx=fx-dot*nx,tz=fz-dot*nz;
-        if(Math.hypot(tx,tz)>.13)
+        if(!bodyWalls&&Math.hypot(tx,tz)>.13)
           state.heading=angle(state.heading+angle(Math.atan2(tx,tz)-state.heading)*(1-Math.exp(-h*5)));
       }
     }
-    state.onKerb=!fences&&out.d>bound*.79;
-    state.speed=v;state.x=x;state.z=z;state.y=out.py;
-    const prev=s/length,newp=out.arc/length,ds=delta(out.arc,s);
-    if(ds>0 && ds<Math.min(length*.19,2.6*half)){
-      const forwardSeam=prev>.8&&newp<.2;
-      if(forwardSeam&&lastGate===3 && started){
-        state.last=state.elapsed;state.best=state.best===null?state.last:Math.min(state.last,state.best);
-        state.completed++;state.lap=state.completed+1;state.elapsed=0;lastGate=0;
-      }else if(lastGate<3 && !forwardSeam){
-        const gate=(lastGate+1)/4;
-        if(prev<gate&&newp>=gate)lastGate++;
-      }
+    state.onKerb=!fences&&!bodyWalls&&out.d>bound*.79;
+    state.speed=v;state.x=x;state.z=z;state.y=height(x,z,out.py);
+    state.grade+=(roadGrade(x,z,state.heading)-state.grade)*(1-Math.exp(-h*19));
+    const newp=out.arc/length,ds=delta(out.arc,s);
+    if(started&&Math.abs(ds)<Math.min(length*.19,2.6*half)){
+      sectorTiming.advance(s,out.arc,ds,timeBefore,h);
+      const timings=sectorTiming.state;
+      state.elapsed=sectorTiming.clock(state.session);
+      state.completed=timings.completed;state.lap=timings.completed+1;
+      state.last=timings.lastLap;state.best=timings.best;
     }
-    // Passing backwards over the last gate that was credited cancels it.
-    if(ds<0 && prev<.2 && newp>.8){lastGate=0;}
-    else if(ds<0 && lastGate && prev>=lastGate/4 && newp<lastGate/4){lastGate--;}
     s=out.arc;ix=out.i;
     state.segment=ix;state.progress=newp;state.distance=s;
   }

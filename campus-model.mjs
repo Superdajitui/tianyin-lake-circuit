@@ -39,7 +39,7 @@ export async function loadCampus(loader){
 }
 export async function loadScenery(loader){
  const scene=await loadPack(loader,new URL('./assets/scenery-v9/',import.meta.url),'V9');
- if(!scene&&document.body.dataset.campus!=='v13')change('校园基础场景 · 附加景观未加载');
+ if(!scene&&document.body.dataset.campus!=='v14')change('校园基础场景 · 附加景观未加载');
  return scene;
 }
 export async function loadRoads(loader){
@@ -51,9 +51,9 @@ export async function loadRegion(loader){
 export async function loadTrackFinish(loader){
  return loadPack(loader,new URL('./assets/finish-v12/',import.meta.url),'V12-Finish');
 }
-export function campusLive(version='v13'){
+export function campusLive(version='v14'){
  document.body.dataset.campus=version;
- change(({v13:'校园 V13 · 校园道路已加载',v9:'校园景观已加载',v8:'校园基础场景已加载'})[version]);
+ change(({v14:'校园 V14 · 校园道路已加载',v9:'校园景观已加载',v8:'校园基础场景已加载'})[version]);
 }
 
 export function campus2D(){document.body.dataset.campus='lite';change('平面驾驶')}

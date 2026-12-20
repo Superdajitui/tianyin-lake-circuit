@@ -1,0 +1,3 @@
+#boot-report{display:block;box-sizing:border-box;width:100%;min-height:104px;max-height:26vh;resize:vertical;overflow:auto;margin:7px 0 5px;padding:8px;border:1px solid #668780;border-radius:8px;background:#0d222a;color:#eaf5ef;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default;touch-action:pan-y;overscroll-behavior:contain}
+#welcome #copy-boot-report{box-sizing:border-box;width:auto;min-height:44px;background:#243f48;color:#eaf5ef;border:1px solid #759d90;padding:5px 12px;font-size:.85rem}
+#welcome #copy-boot-status{display:inline;margin-left:6px;padding:0;font-size:.78rem}

@@ -10,3 +10,5 @@
 - `source/Tianyin-T10.sculta` 是 Sculta 0.4.7 可编辑网格源。导出：`sculta eval --strict --scene --out route-v07.glb source/Tianyin-T10.sculta`。模型是米制，GLB 为 Y-up。
 - `assets/track.json` 包含封闭中心线、三个赛段和 T10 索引；`drive.mjs` 是物理与计时模块。`assets/route-v07.glb` 可导入 Blender。
 - WebGL 不可用时切换平面驾驶视图。Three.js 的 MIT 许可在 `vendor/LICENSE-three.txt`。
+
+试玩建议：第一次可以切到「T10」视角先看三角环岛的走线；手机上可横屏驾驶。

@@ -1,3 +1,4 @@
+import {loadCampus,campusLive,campus2D} from './campus-model.mjs?v=8';
 import {createDrive} from './drive.mjs';
 const $=id=>document.getElementById(id);
 const C=['#ff8171','#ffd680','#6ce2ee'];
@@ -84,7 +85,7 @@ function makeFallback(){
 async function make3D(mdl){
  const [T,L]=await Promise.all([import('three'),import('./vendor/addons/loaders/GLTFLoader.js')]);
  const lower=matchMedia('(pointer: coarse)').matches;
- const renderer=new T.WebGLRenderer({antialias:!lower,powerPreference:'low-power',alpha:false});
+ const renderer=new T.WebGLRenderer({antialias:!lower,powerPreference:'low-power',alpha:false,logarithmicDepthBuffer:true});
  renderer.setPixelRatio(Math.min(lower?1.25:1.8,devicePixelRatio||1));
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
  const scene =new T.Scene();
@@ -118,12 +119,29 @@ async function make3D(mdl){
  canvas.addEventListener('pointermove',e=>{if(pointer?.id!==e.pointerId)return;yaw-=(e.clientX-pointer.x)*.009;zoom=clamp(zoom+(e.clientY-pointer.y)*.002,.55,1.9);pointer.x=e.clientX;pointer.y=e.clientY;});
  for(const a of ['pointerup','lostpointercapture','pointercancel'])canvas.addEventListener(a,e=>{if(pointer?.id===e.pointerId)pointer=null});
  canvas.addEventListener('wheel',e=>{if(mode==='map'){e.preventDefault();zoom=clamp(zoom+e.deltaY*.001,.55,1.9)}},{passive:false});
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();canvas.hidden=true;world=makeFallback();document.body.dataset.render='2d';say('3D 显示已切换到平面模式',3)});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();canvas.hidden=true;world=makeFallback();document.body.dataset.render='2d';campus2D();say('3D 显示已切换到平面模式',3)});
+ // Keep basic driving available while the static campus completes loading.
+ void loadCampus(new L.GLTFLoader()).then(upgraded=>{
+   if(!upgraded||renderer.getContext().isContextLost())return;
+   // The surveyed visual mesh uses several close water shells. For the real
+   // time view one water shade prevents distant overlapping layers fighting.
+   const water=new T.MeshBasicMaterial({color:0x285866,fog:true});
+   upgraded.traverse(o=>{
+     if(o.isMesh&&!Array.isArray(o.material)&&/water|(?:lake|pond).*surface/i.test(o.material?.name||''))o.material=water;
+   });
+   scene.remove(model); scene.add(upgraded);
+   const oldMat=new Set(),oldGeom=new Set();
+   model.traverse(o=>{if(o.isMesh){oldGeom.add(o.geometry);for(const m of [].concat(o.material))if(m)oldMat.add(m);}});
+   oldGeom.forEach(g=>g.dispose());oldMat.forEach(m=>m.dispose());
+   campusLive();
+ });
  return {
    jump(){jump=true;},frame(s,dt){
      const w=$('viewport').clientWidth,h=$('viewport').clientHeight;
      if(!w||!h)return;
      if(w!==width||h!==height){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();width=w;height=h;jump=true;}
+     const near=(mode==='map'||!live)?32:mode==='t10'?4:.24;
+     if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix();}
      ride.position.set(s.x,s.y,s.z);ride.rotation.y=s.heading;ride.visible=mode!=='hood'||!live;
      wheel.forEach(t=>t.rotation.x+=s.speed*dt/.215);front.forEach(t=>t.rotation.y=-s.steering*.37);
      head.set(Math.sin(s.heading),0,Math.cos(s.heading));
@@ -169,7 +187,7 @@ async function main(){
   observerButton.textContent='重试加载';observerButton.disabled=false;observerButton.addEventListener('click',()=>location.reload(),{once:true});$('welcome-note').textContent='路线文件暂时无法读取。';document.body.dataset.ready='error';return;
  }
  try{world=await make3D('./assets/route-v07.glb');document.body.dataset.render='3d';}
- catch(e){console.warn('Switching to 2D',e.message);world=makeFallback();document.body.dataset.render='2d';$('welcome-note').textContent='当前设备用平面画面运行，驾驶和计时仍可用。'}
+ catch(e){console.warn('Switching to 2D',e.message);world=makeFallback();document.body.dataset.render='2d';campus2D();$('welcome-note').textContent='当前设备用平面画面运行，驾驶和计时仍可用。'}
  observerButton.textContent='进入赛道';observerButton.disabled=false;document.body.dataset.ready='yes';requestAnimationFrame(frame);
 }
 main();

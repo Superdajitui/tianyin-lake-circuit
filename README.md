@@ -12,3 +12,17 @@
 - WebGL 不可用时切换平面驾驶视图。Three.js 的 MIT 许可在 `vendor/LICENSE-three.txt`。
 
 试玩建议：第一次可以切到「T10」视角先看三角环岛的走线；手机上可横屏驾驶。
+
+## 校园 V8
+
+[校园建筑和地形近景](https://superdajitui.github.io/tianyin-lake-circuit/campus.html) · 四座食堂、学海苑教学楼与连廊、湖岸林带与开阔地起伏。
+
+新版校园场景约 4.8 MB，基础赛道可以先玩；场景加载后会无缝替换画面。仍为原 V07 驾驶路线、物理及计时。低性能设备或慢网可加 `?lite=1` 跳过校园大场景；无 WebGL 时仍可用平面模式。近景页面是离线渲染预览，实时版使用较轻量的材质，建筑尺寸和坡度仍为模型估计。
+
+## 数据与许可
+
+- 高程来源：[Copernicus DEM GLO‑30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)。仅将经平滑的高程用作开阔绿地的概念起伏；未公开原始高程文件、原始卫星截图或现场测绘数据。
+- Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+- The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
+- 开放地图校准：[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。教学楼立面参考[南京工程学院校园风光](https://www.njit.edu.cn/info/1033/23483.htm)，未嵌入照片。
+- 预览渲染的 CC0 材质来自 [Poly Haven](https://polyhaven.com/) 和 [ambientCG](https://ambientcg.com/)。Three.js 及附带第三方解码器的署名随各源文件保留。网格以 [meshoptimizer](https://github.com/zeux/meshoptimizer) 压缩。

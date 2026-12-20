@@ -454,6 +454,7 @@ function frame(now){
  }
 }
 function loadProgress(done,total,label){
+ if(document.body.dataset.ready!=='loading')return;
  $('load-progress').max=total+1;
  $('load-progress').value=done;
  $('load-status').textContent=(done<total?`已准备 ${done}/${total} 项模型`:'模型文件已齐')+(label?` · ${label}`:'');

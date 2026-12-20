@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="theme-color" content="#09151c">
-<title>天印湖街道赛 | 校园 V21.5</title>
+<title>天印湖街道赛 | 校园 V21.6</title>
 <meta name="description" content="南京工程学院天印湖环线，小型方程式驾驶模拟与校园导览。">
 <link rel="stylesheet" href="screen-v19.css?v=19">
 <link rel="stylesheet" href="broadcast.css?v=9">
@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="load-screen-v21.css?v=21">
 <link rel="stylesheet" href="quality-switch-v21.css?v=21">
 <link rel="stylesheet" href="startup-report-v214.css">
-<link rel="stylesheet" href="race-hud-v215.css">
+<link rel="stylesheet" href="race-hud-v216.css">
 <script defer src="boot-compat-v21.js?v=21"></script>
 </head>
 <body data-ready="loading" data-mode="map" data-phase="loading">
@@ -24,7 +24,7 @@
   <div class="vignette" aria-hidden="true"></div>
   <div id="speed-wash" aria-hidden="true"></div>
   <header class="site-head">
-    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V21.5</span><h1>天印湖街道赛</h1></div></div>
+    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V21.6</span><h1>天印湖街道赛</h1></div></div>
     <div id="race-actions" class="race-actions" aria-label="驾驶操作" hidden>
       <button type="button" id="reset">复位</button>
       <button type="button" id="race-more" aria-expanded="false" aria-controls="race-options">更多<span aria-hidden="true">⌄</span></button>
@@ -44,7 +44,7 @@
   <section class="telemetry" aria-label="计时仪表">
     <div class="metric"><span>当前圈</span><strong id="lap">01</strong></div>
     <div class="metric time"><span>用时</span><strong id="elapsed">0:00.000</strong></div>
-    <div class="metric time best"><span>最快</span><strong id="best">—</strong></div>
+    <div class="metric time best"><span>最快圈</span><strong id="best">—</strong></div>
     <div class="split-strip" aria-label="三个赛段。紫色是本设备最快，绿色是本轮最快，黄色是较慢。">
       <div class="split" data-sector="0"><span>S1</span><strong>—</strong><i></i></div>
       <div class="split" data-sector="1"><span>S2</span><strong>—</strong><i></i></div>
@@ -72,16 +72,16 @@
   <footer><span id="campus-state" role="status">赛道加载中…</span><span class="footer-status-separator"> · </span>仅供模拟 · <a class="geo-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></footer>
   <section class="welcome" id="welcome" aria-label="赛道加载">
     <div class="welcome-card">
-      <div class="overline">天印湖街道赛 · 校园 V21.5</div>
+      <div class="overline">天印湖街道赛 · 校园 V21.6</div>
       <h2>赛道，<br>即将揭晓。</h2>
       <p id="welcome-lead">道路、建筑、周边景色和赛车全部就绪后进入。</p>
       <progress id="load-progress" aria-label="场景准备进度" max="1" value="0"></progress>
       <p id="load-status" role="status">正在读取赛道…</p>
       <p id="network-load-progress" hidden></p>
       <button type="button" id="start" disabled>准备中…</button>
-      <a id="open-lite" href="?v=21.5&amp;lite=1" hidden>先进入轻量 3D</a>
-      <a id="open-full" href="?v=21.5&amp;lite=0" hidden>加载完整 3D</a>
-      <a id="open-compat" href="mobile.html?v=21.5&amp;lite=1&amp;gpu=compat" hidden>试用兼容 3D</a>
+      <a id="open-lite" href="?v=21.6&amp;lite=1" hidden>先进入轻量 3D</a>
+      <a id="open-full" href="?v=21.6&amp;lite=0" hidden>加载完整 3D</a>
+      <a id="open-compat" href="mobile.html?v=21.6&amp;lite=1&amp;gpu=compat" hidden>试用兼容 3D</a>
       <a id="open-device-check" href="check-v21.html?tips=21.1">设备检测</a>
       <details id="boot-details" hidden><summary>加载详情</summary><textarea id="boot-report" aria-label="加载报告" readonly rows="6"></textarea><button id="copy-boot-report" type="button">复制加载报告</button><span id="copy-boot-status" role="status"></span></details>
       <small id="welcome-note">网速较慢时可选轻量 3D，赛车和计时照常。</small>
@@ -101,7 +101,7 @@
         <button type="button" id="replay-intro">重播无声介绍</button>
         <a href="campus.html">查看赛道景观和校园近景</a>
         <div id="quality-upgrade-card" class="choice-quality" hidden>
-          <a id="quality-upgrade-choice" class="quality-upgrade" aria-describedby="quality-upgrade-hint" href="?v=21.5&amp;lite=0">切换完整版</a>
+          <a id="quality-upgrade-choice" class="quality-upgrade" aria-describedby="quality-upgrade-hint" href="?v=21.6&amp;lite=0">切换完整版</a>
           <span id="quality-upgrade-hint">需要重新加载场景</span>
         </div>
       </div>
@@ -115,7 +115,7 @@
     </div>
     <button type="button" id="switch-experience">自由浏览校园</button>
     <button type="button" id="restart-broadcast">重看介绍</button>
-    <a id="quality-upgrade-browse" class="quality-upgrade" href="?v=21.5&amp;lite=0" title="需要重新加载场景" aria-label="切换完整版，需要重新加载场景" hidden>切换完整版</a>
+    <a id="quality-upgrade-browse" class="quality-upgrade" href="?v=21.6&amp;lite=0" title="需要重新加载场景" aria-label="切换完整版，需要重新加载场景" hidden>切换完整版</a>
     <p id="browse-hints">拖动查看校园 · 双指或滚轮缩放</p>
   </section>
   <dialog id="gamepad-check" aria-labelledby="gamepad-title">
@@ -133,6 +133,6 @@
   </dialog>
   <noscript><p class="notice">请开启 JavaScript 后运行驾驶模拟。</p></noscript>
 </main>
-<script type="module" src="app-hud-v215.mjs"></script>
+<script type="module" src="app-hud-v216.mjs"></script>
 </body>
 </html>

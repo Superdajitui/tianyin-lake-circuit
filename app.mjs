@@ -1,26 +1,34 @@
-import {loadBakedCampus} from './visual-v14.mjs?v=14';
-import {loadTerrainHeight,makeTerrainRenderer} from './terrain-height-v14.mjs?v=14';
-import {loadBodyCollision} from './body-collision-v14.mjs?v=14';
-import {loadFenceCollision} from './fence-collision-v13.mjs?v=13';
+import {raceAudio} from './engine-audio-v15.mjs?v=15';
+import {paintPapaya} from './livery-papaya-v15.mjs?v=15';
+import {installMeshFence} from './fence-mesh-v15.mjs?v=15';
+import {requireStages,checkedImage,StageFailure} from './boot-v15.mjs?v=15';
+import {loadBakedCampus} from './visual-v15.mjs?v=15';
+import {loadTerrainHeight,makeTerrainRenderer,subtractHeightGrids} from './terrain-height-v15.mjs?v=15';
+import {loadBodyCollision} from './body-collision-v15.mjs?v=15';
 import {clearLitePaint,clearBasePaint,loadVisualTrack} from './track-visual-v13.mjs?v=13';
 import {replacedRoadBatchNames} from './roads-v11-replaced.mjs';
 import {surfaceFinish} from './photo-look.mjs?v=13';
-import {loadCampus,loadScenery,loadRoads,loadRegion,loadTrackFinish,campusLive,campus2D} from './campus-model.mjs?v=14';
+import {loadCampus,loadScenery,loadRoads,loadRegion,loadTrackFinish,campusLive,campus2D} from './campus-model.mjs?v=15';
 import {createBroadcast} from './broadcast.mjs?v=13';
 import {orbit,orbitZoom,orbitMove,orbitHome,activateOrbit} from './modes.mjs?v=12';
-import {createDrive} from './drive.mjs?v=14';
-import {raceFrameSeconds,SPEEDOMETER_MAX,followCamera} from './drive-timing.mjs?v=11';
+import {createDrive} from './drive.mjs?v=15';
+import {raceFrameSeconds,SPEEDOMETER_MAX,followCamera} from './drive-timing-v15.mjs?v=15';
 const $=id=>document.getElementById(id);
 const C=['#ff8171','#ffd680','#6ce2ee'];
 const KM=3.6;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const feedback=()=>{for(const button of controls){if([...held.values()].includes(button.dataset.action))button.dataset.held='true';else delete button.dataset.held;}};
-let terrainHeight=null,visibleFences=null;
+let terrainHeight=null,terrainDelta=null,visibleFences=null;
+let sceneReady=false;
+const params=new URLSearchParams(location.search);
+const liteMode=params.get('lite')==='1',flatMode=params.get('flat')==='1';
 let track,drive,world,live=false,mode='map',phase='loading',intro=null,noticeUntil=0,time=0,anim=0,statusCache='';
 const held=new Map(),keys=new Set();
 const parts=[...document.querySelectorAll('[data-sector]')];
 const overlay=$('welcome'), fallback=$('fallback'), notice=$('notice'), controls=[...document.querySelectorAll('[data-action]')];
 const observerButton=$('start');
+const engineAudio=raceAudio($('engine-sound'));
+$('engine-sound').addEventListener('click',()=>engineAudio.toggle());
 function say(s,until=2.2){notice.textContent=s;notice.hidden=false;noticeUntil=performance.now()+until*1000}
 const keyMap={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 addEventListener('keydown',e=>{
@@ -39,7 +47,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(keyMap[e.code])keys.delete(keyMap[e.code])});
 function clear(){keys.clear();held.clear();controls.forEach(b=>delete b.dataset.held)}
 addEventListener('blur',clear);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();time=0}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();time=0;engineAudio.hidden();}else if(live){engineAudio.visible();}});
 for(const b of controls){
   const unhold=id=>{if(held.delete(id))feedback();};
   const drop=e=>unhold(e.pointerId);
@@ -107,17 +115,19 @@ function reset(){if(!drive)return;clear();drive.reset();selectMode('chase');say(
 $('reset').addEventListener('click',reset);
 
 function changePhase(next){
+ if(next!=='loading'&&!sceneReady)return;
+ const tools=document.querySelector('.experience-tools');tools.hidden=tools.inert=next!=='drive'&&next!=='browse';
  clear();time=0;notice.hidden=true;noticeUntil=0;phase=next;live=next==='drive';
  document.body.dataset.phase=next;
  overlay.hidden=next!=='loading';$('experience-choice').hidden=next!=='choice';
  $('switch-experience').textContent=live?'自由浏览校园':'驶上赛道';
- if(next==='drive'){selectMode('chase');say('按下油门开始计时',1.7);}
+ if(next==='drive'){selectMode('chase');engineAudio.enter();say('按下油门开始计时',1.7);}else engineAudio.leave();
  if(next==='browse'||next==='choice')selectMode('map');
  if(next==='choice')$('choose-drive').focus({preventScroll:true});
  if(next==='browse'||next==='drive')$('switch-experience').focus({preventScroll:true});
 }
 function startFilm(){
- if(!intro)return;
+ if(!sceneReady||!intro)return;
  changePhase('broadcast');intro.start(performance.now());world?.jump();
 }
 $('choose-drive').addEventListener('click',()=>changePhase('drive'));
@@ -146,10 +156,8 @@ function miniUpdate(s){
  c.clearRect(0,0,mvec.width,mvec.height);c.drawImage(mvec,0,0);
  const [x,y]=mapRange(s.x,s.z);c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.fillStyle='#e5ffb8';c.fill();c.strokeStyle='#06131d';c.lineWidth=1.5;c.stroke();
 }
-function makeFallback(){
+function makeFallback(campusMap,regionMap){
  const c=fallback.getContext('2d');
- const campusMap=new Image(); campusMap.onerror=()=>{campusMap.onerror=null;campusMap.src='./assets/roads-v10/campus-map.webp'}; campusMap.src='./assets/roads-v11/campus-map.webp';
- const regionMap=new Image();regionMap.src='./assets/region-v11/region-map.webp';
  let fencePath=null;
  if(visibleFences&&typeof Path2D!=='undefined'){
    fencePath=new Path2D();
@@ -191,7 +199,7 @@ function makeFallback(){
    c.save();c.translate(s.x,s.z);c.rotate(-s.heading);c.fillStyle='#101820';
    for(const x of [-.62,.62])for(const z of [-.68,.68])c.fillRect(x-.115,z-.205,.23,.41);
    c.fillRect(-.65,-1.06,1.30,.21);c.fillRect(-.65,.94,1.30,.16);
-   c.fillStyle='#b6eb82';c.beginPath();c.moveTo(0,1.04);c.lineTo(.17,.46);c.lineTo(.47,.16);c.lineTo(.42,-.47);c.lineTo(.17,-.91);c.lineTo(-.17,-.91);c.lineTo(-.42,-.47);c.lineTo(-.47,.16);c.lineTo(-.17,.46);c.closePath();c.fill();
+   c.fillStyle='#ff820d';c.beginPath();c.moveTo(0,1.04);c.lineTo(.17,.46);c.lineTo(.47,.16);c.lineTo(.42,-.47);c.lineTo(.17,-.91);c.lineTo(-.17,-.91);c.lineTo(-.42,-.47);c.lineTo(-.47,.16);c.lineTo(-.17,.46);c.closePath();c.fill();
    c.fillStyle='#20343c';c.fillRect(-.20,-.31,.40,.55);c.restore();
   }
  };
@@ -199,8 +207,10 @@ function makeFallback(){
 async function make3D(mdl){
  const [T,L]=await Promise.all([import('three'),import('./vendor/addons/loaders/GLTFLoader.js')]);
  const lower=matchMedia('(any-pointer: coarse)').matches;
- const liftRetainedLayers=makeTerrainRenderer(T,terrainHeight);
- const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'default',alpha:false,logarithmicDepthBuffer:true});
+ const liftRetainedLayers=makeTerrainRenderer(T,terrainHeight),adjustBakedV14=makeTerrainRenderer(T,terrainDelta);
+ let renderer;
+ try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'default',alpha:false,logarithmicDepthBuffer:true});}
+ catch(err){throw new StageFailure('设备暂时无法启动 3D',err);}
  renderer.setPixelRatio(Math.min(lower?1.55:1.85,devicePixelRatio||1));
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
  const scene =new T.Scene();
@@ -212,9 +222,31 @@ async function make3D(mdl){
   fragmentShader:'varying vec3 vSky;void main(){vec3 d=normalize(vSky);float y=smoothstep(-0.08,0.65,d.y);float sun=pow(max(0.,dot(d,normalize(vec3(.23,.48,-.72)))),12.);vec3 c=mix(vec3(.55,.67,.69),vec3(.18,.38,.54),y)+sun*vec3(.21,.15,.08);gl_FragColor=vec4(c,1.);}'
  }));sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
 
- const camera=new T.PerspectiveCamera(62,1,.30,3900);const model=(await new L.GLTFLoader().loadAsync(mdl)).scene;
- clearLitePaint(model);surfaceFinish(model,{mobile:lower});await liftRetainedLayers(model);scene.add(model);
- const trackLayers={lite:model};
+ const jobs={
+   '校园建筑与基础地形':()=>liteMode?new L.GLTFLoader().loadAsync(mdl).then(gl=>gl.scene):loadCampus(new L.GLTFLoader()),
+   '赛道围栏':()=>loadVisualTrack(new L.GLTFLoader()),
+   '精细路面和校园细节':()=>loadBakedCampus(new L.GLTFLoader()),
+   '道路与操场修补层':()=>loadBakedCampus(new L.GLTFLoader(),'correction'),
+   '上坡与周边建模':()=>loadBakedCampus(new L.GLTFLoader(),'v15'),
+   '赛车模型':()=>new L.GLTFLoader().loadAsync('./assets/vehicle-v11/formula-v11.glb').then(gl=>gl.scene)
+ };
+ if(!liteMode)Object.assign(jobs,{
+  '普通道路和步道':()=>loadRoads(new L.GLTFLoader()),
+  '绿化和附属建筑':()=>loadScenery(new L.GLTFLoader()),
+  '校外建筑和地景':()=>loadRegion(new L.GLTFLoader()),
+  '起终点和发车格':()=>loadTrackFinish(new L.GLTFLoader())
+ });
+ let assets;
+ try{assets=await requireStages(jobs,loadProgress);}
+ catch(err){renderer.dispose();throw err;}
+ if(renderer.getContext().isContextLost())throw new StageFailure('显卡连接已中断');
+ const base=assets['校园建筑与基础地形'];
+ const visualTrack=assets['赛道围栏'];
+ const bakedCampus=assets['精细路面和校园细节'];
+ const detailFix=assets['道路与操场修补层'];
+ const v15Patch=assets['上坡与周边建模'];
+ const trackLayers=liteMode?{lite:base}:{base};
+ const camera=new T.PerspectiveCamera(62,1,.30,7600);
  const resnapped=new WeakSet(), decalRay=new T.Raycaster(), decalP=new T.Vector3(), decalDown=new T.Vector3(0,-1,0);
  function seatTimingPaint(deck,finish){
    if(!deck?.isMesh||!finish||resnapped.has(finish))return;
@@ -232,35 +264,55 @@ async function make3D(mdl){
    }
    resnapped.add(finish);
  }
- let visualTrack=null,bakedCampus=null,detailFix=null;
- const syncTrackLayers=()=>{
-   if(renderer.getContext().isContextLost())return;
-   const classic=visualTrack?.setVisibility(trackLayers);
-   const baked=bakedCampus?.update(trackLayers);
-   if(detailFix)detailFix.update(trackLayers);
-   if(baked)seatTimingPaint(bakedCampus.group.getObjectByName('v14_circuit_deck'),trackLayers.finish);
-   if(baked||classic)document.body.dataset.trackDetail=baked||classic;
+ const water=new T.MeshBasicMaterial({color:0x286174,fog:true});
+ water.onBeforeCompile=sh=>{
+   sh.vertexShader='varying vec3 vCampusWater;\n'+sh.vertexShader.replace('#include <project_vertex>',`vCampusWater=(modelMatrix*vec4(transformed,1.)).xyz;
+#include <project_vertex>`);
+   sh.fragmentShader='varying vec3 vCampusWater;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+vec3 toView=normalize(cameraPosition-vCampusWater);
+float glancing=(1.-abs(toView.y));glancing*=glancing;
+float broad=sin(dot(vCampusWater.xz,vec2(.035,.026))) * .53 + sin(dot(vCampusWater.xz,vec2(-.029,.017))) * .47;
+diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*glancing);`);
  };
- void loadVisualTrack(new L.GLTFLoader()).then(async overlay=>{
-   if(!overlay||renderer.getContext().isContextLost())return;
-   await liftRetainedLayers(overlay.group);
-   if(renderer.getContext().isContextLost())return;
-   visualTrack=overlay;trackLayers.v13=overlay.group;syncTrackLayers();scene.add(overlay.group);
+ const shadeWater=layer=>layer.traverse(o=>{
+   if(o.isMesh&&!Array.isArray(o.material)&&/water|(?:lake|pond).*surface/i.test(o.material?.name||''))o.material=water;
  });
- if(terrainHeight)void loadBakedCampus(new L.GLTFLoader()).then(layer=>{
-   if(!layer||renderer.getContext().isContextLost())return;
-   bakedCampus=layer;trackLayers.v14=layer.group;surfaceFinish(layer.group,{mobile:lower});syncTrackLayers();scene.add(layer.group);
- });
- if(terrainHeight)void loadBakedCampus(new L.GLTFLoader(),true).then(layer=>{
-   if(!layer||renderer.getContext().isContextLost())return;
-   detailFix=layer;surfaceFinish(layer.group,{mobile:lower});syncTrackLayers();scene.add(layer.group);
- });
+ if(!liteMode)shadeWater(base);
+ (liteMode?clearLitePaint:clearBasePaint)(base);
+ surfaceFinish(base,{mobile:lower});
+ const scenes=[base,visualTrack.group,bakedCampus.group,detailFix.group,v15Patch.group];
+ const lifted=[base,visualTrack.group];
+ trackLayers.v13=visualTrack.group;trackLayers.v14=bakedCampus.group;trackLayers.v14fix=detailFix.group;
+ if(!liteMode){
+   const roads=assets['普通道路和步道'], landscape=assets['绿化和附属建筑'], region=assets['校外建筑和地景'], finish=assets['起终点和发车格'];
+   Object.assign(trackLayers,{connect:roads,scenery:landscape,region,finish});
+   const required=['v12_verge_repair','v12_timing_white','v12_timing_black','v12_grid_white'];
+   const replace=['static_44_1_1','static_18_-1_-1','static_51_-1_-1'].map(n=>base.getObjectByName(n));
+   if(replace.some(o=>!o?.isMesh)||required.some(n=>!finish.getObjectByName(n)?.isMesh))throw new StageFailure('起终点标线匹配');
+   replace.forEach(o=>{o.visible=false;});
+   base.traverse(o=>{if(o.isMesh&&replacedRoadBatchNames.has(o.name))o.visible=false;});
+   const landTone={context_plain:[.32,.365,.342],context_wood:[.237,.317,.275],context_lane:[.214,.249,.242],context_water:[.247,.34,.37]};
+   region.traverse(o=>{if(o.isMesh&&o.material?.color&&landTone[o.material.name])o.material.color.setRGB(...landTone[o.material.name]);});
+   shadeWater(landscape);surfaceFinish(roads,{mobile:lower});surfaceFinish(finish,{mobile:lower});
+   scenes.push(roads,landscape,region,finish);lifted.push(roads,landscape,region,finish);
+ }
+ $('load-status').textContent='正在拼合校园、道面与围栏…';
+ await Promise.all([...lifted.map(liftRetainedLayers),adjustBakedV14(bakedCampus.group),adjustBakedV14(detailFix.group)]);
+ if(!visualTrack.setVisibility(trackLayers)||!bakedCampus.update(trackLayers))throw new StageFailure('赛道路面和校园细节匹配');
+ detailFix.update(trackLayers);
+ const refined=v15Patch.update(trackLayers);
+ if(!liteMode&&!refined)throw new StageFailure('上坡与周边细节匹配');
+ seatTimingPaint(bakedCampus.group.getObjectByName('v14_circuit_deck'),trackLayers.finish);
+ surfaceFinish(bakedCampus.group,{mobile:lower});surfaceFinish(detailFix.group,{mobile:lower});surfaceFinish(v15Patch.group,{mobile:lower});
+ if(!installMeshFence(T,liteMode?visualTrack.group:base))throw new StageFailure('赛道围网匹配');
+ scene.add(...scenes);
  const amb=new T.HemisphereLight(0xd9e7f0,0x555948,1.92);
  const sun=new T.DirectionalLight(0xffeee0,2.63);sun.position.set(490,570,-388);scene.add(amb,sun);
  const exterior=new T.Mesh(new T.PlaneGeometry(10000,10000),new T.MeshLambertMaterial({color:'#253c42'}));
  exterior.rotation.x=-Math.PI/2;exterior.position.y=-18;scene.add(exterior);
- const bounds=new T.Box3().setFromObject(model);const center=bounds.getCenter(new T.Vector3());center.y=0;
- const ride=new T.Group(),backupRide=new T.Group();scene.add(ride);ride.add(backupRide);
+ const centreX=track.points.map(p=>p[0]),centreZ=track.points.map(p=>p[2]);
+ const center=new T.Vector3((Math.min(...centreX)+Math.max(...centreX))/2,0,(Math.min(...centreZ)+Math.max(...centreZ))/2);
+ const ride=new T.Group();scene.add(ride);
  const shadow=new T.Mesh(new T.PlaneGeometry(2.18,3.12,4,4),new T.ShaderMaterial({
    transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
    vertexShader:`varying vec2 contactUV;
@@ -281,102 +333,42 @@ async function make3D(mdl){
     }`
  }));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.022;ride.add(shadow);
- const colors={body:new T.MeshStandardMaterial({color:'#c7ed68',roughness:.51}),stripe:new T.MeshStandardMaterial({color:'#13201b',roughness:.7}),tyre:new T.MeshStandardMaterial({color:'#17181b',roughness:.96}),helmet:new T.MeshStandardMaterial({color:'#f0f4e4',roughness:.38}),rear:new T.MeshStandardMaterial({color:'#fc3d2a',emissive:'#d22d20',emissiveIntensity:.6})};
- const make=(g,m,x,y,z)=>{const q=new T.Mesh(g,m);q.position.set(x,y,z);backupRide.add(q);return q};
- const box=(w,h,d,m,x,y,z)=>make(new T.BoxGeometry(w,h,d),m,x,y,z);
- box(1.34,.15,2.01,colors.stripe,0,.22,0);box(1.04,.21,1.13,colors.body,0,.33,.17);box(.76,.22,.44,colors.body,0,.37,.79);
- box(.48,.32,.48,colors.stripe,0,.48,-.30);box(.38,.42,.38,colors.helmet,0,.74,-.15);
- box(.76,.105,.06,colors.rear,0,.35,-1.02);
- const wheel=[],front=[];
- for (const x of [-.62,.62])for(const z of [-.68,.68]){
-  const pivot=new T.Group();pivot.position.set(x,.23,z);backupRide.add(pivot);
-  const rolling=new T.Group();pivot.add(rolling);
-  const q=new T.Mesh(new T.CylinderGeometry(.215,.215,.205,12),colors.tyre);q.rotation.z=Math.PI/2;rolling.add(q);wheel.push(rolling);if(z>0)front.push(pivot);
- }
  const wheelKeys=['FL','FR','RL','RR'];
  const axisX=new T.Vector3(1,0,0),axisY=new T.Vector3(0,1,0),deltaWheel=new T.Quaternion();
- let formulaWheels=null,wheelAngle=0;
- void new L.GLTFLoader().loadAsync('./assets/vehicle-v11/formula-v11.glb').then(gl=>{
-   if(renderer.getContext().isContextLost())return;
-   const next=wheelKeys.map((key,id)=>{
-     const pivot=gl.scene.getObjectByName('Wheel_'+key),spin=gl.scene.getObjectByName('Spin_'+key);
-     if(!pivot||!spin)return null;
-     return {pivot,spin,steer:id<2,baseSteer:pivot.quaternion.clone(),baseSpin:spin.quaternion.clone()};
-   });
-   if(next.some(x=>!x))throw Error('Formula car wheel pivots missing');
-   const bounds=new T.Box3().setFromObject(gl.scene), size=bounds.getSize(new T.Vector3());
-   if(size.x<1.15||size.x>1.85||size.z<1.8||size.z>2.8||bounds.min.y<-.13||bounds.max.y>1.3)throw Error('Invalid formula car dimensions');
-   formulaWheels=next;ride.add(gl.scene);ride.remove(backupRide);document.body.dataset.car='formula-v11';
- }).catch(e=>console.warn('Base car retained:',e.message));
- const startPos=new T.Vector3(...track.points[0]);let jump=true,width=0,height=0,yaw=-.85,zoom=1.0,pointer=null;
+ const car=assets['赛车模型'];
+ const formulaWheels=wheelKeys.map((key,id)=>{
+  const pivot=car.getObjectByName('Wheel_'+key),spin=car.getObjectByName('Spin_'+key);
+  if(!pivot||!spin)throw new StageFailure('赛车轮组匹配');
+  return {pivot,spin,steer:id<2,baseSteer:pivot.quaternion.clone(),baseSpin:spin.quaternion.clone()};
+ });
+ const bounds=new T.Box3().setFromObject(car), size=bounds.getSize(new T.Vector3());
+ if(size.x<1.15||size.x>1.85||size.z<1.8||size.z>2.8||bounds.min.y<-.13||bounds.max.y>1.3)throw new StageFailure('赛车外形匹配');
+ paintPapaya(car);ride.add(car);document.body.dataset.livery='papaya';
+ let wheelAngle=0,jump=true,width=0,height=0;
+ const yaw=-.85,zoom=1;
  let speedFov=62, ratio=Math.min(lower?1.55:1.85,devicePixelRatio||1),dtAvg=.016,slowFrames=0;
  const head=new T.Vector3(),eye=new T.Vector3(),target=new T.Vector3(),desire=new T.Vector3();
- renderer.domElement.setAttribute('aria-hidden','true');$('viewport').append(renderer.domElement);fallback.hidden=true;
- const canvas=renderer.domElement;canvas.style.touchAction='none';
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();canvas.hidden=true;world=makeFallback();document.body.dataset.render='2d';campus2D();say('3D 显示已切换到平面模式',3)});
- // Keep basic driving available while the static campus completes loading.
- void loadCampus(new L.GLTFLoader()).then(async upgraded=>{
-   if(!upgraded||renderer.getContext().isContextLost())return;
-   // The surveyed visual mesh uses several close water shells. For the real
-   // time view one water shade prevents distant overlapping layers fighting.
-   const water=new T.MeshBasicMaterial({color:0x286174,fog:true});
-   water.onBeforeCompile=sh=>{
-     sh.vertexShader='varying vec3 vCampusWater;\n'+sh.vertexShader.replace('#include <project_vertex>',`vCampusWater=(modelMatrix*vec4(transformed,1.)).xyz;
-#include <project_vertex>`);
-     sh.fragmentShader='varying vec3 vCampusWater;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-vec3 toView=normalize(cameraPosition-vCampusWater);
-float glancing=(1.-abs(toView.y));glancing*=glancing;
-float broad=sin(dot(vCampusWater.xz,vec2(.035,.026))) * .53 + sin(dot(vCampusWater.xz,vec2(-.029,.017))) * .47;
-diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*glancing);`);
-   };
-   upgraded.traverse(o=>{
-     if(o.isMesh&&!Array.isArray(o.material)&&/water|(?:lake|pond).*surface/i.test(o.material?.name||''))o.material=water;
-   });
-   clearBasePaint(upgraded);surfaceFinish(upgraded,{mobile:lower});await liftRetainedLayers(upgraded);
-   if(renderer.getContext().isContextLost())return;
-   trackLayers.base=upgraded;delete trackLayers.lite;syncTrackLayers();
-   scene.remove(model); scene.add(upgraded);
-   const oldMat=new Set(),oldGeom=new Set();
-   model.traverse(o=>{if(o.isMesh){oldGeom.add(o.geometry);for(const m of [].concat(o.material))if(m)oldMat.add(m);}});
-   oldGeom.forEach(g=>g.dispose());oldMat.forEach(m=>m.dispose());
-   campusLive('v8');
-   const addRoads=loadRoads(new L.GLTFLoader()),detail=loadTrackFinish(new L.GLTFLoader());
-   const addRegion=addRoads.then(()=>loadRegion(new L.GLTFLoader()));
-   void detail.then(async layer=>{
-     if(!layer||renderer.getContext().isContextLost())return;
-     const required=['v12_verge_repair','v12_timing_white','v12_timing_black','v12_grid_white'];
-     const replace=['static_44_1_1','static_18_-1_-1','static_51_-1_-1'];
-     const old=replace.map(n=>upgraded.getObjectByName(n));
-     const fresh=required.map(n=>layer.getObjectByName(n));
-     if(old.some(o=>!o?.isMesh)||fresh.some(o=>!o?.isMesh))return;
-     surfaceFinish(layer,{mobile:lower});await liftRetainedLayers(layer);
-     if(renderer.getContext().isContextLost())return;scene.add(layer);
-     old.forEach(o=>{o.visible=false;});
-     trackLayers.finish=layer;
-     if(!visualTrack)document.body.dataset.trackDetail='v12';
-     syncTrackLayers();
-   });
-   void addRegion.then(async region=>{
-     if(!region||renderer.getContext().isContextLost())return;
-     const landTone={context_plain:[.32,.365,.342],context_wood:[.237,.317,.275],context_lane:[.214,.249,.242],context_water:[.247,.34,.37]};
-     region.traverse(o=>{if(o.isMesh&&o.material?.color&&landTone[o.material.name])o.material.color.setRGB(...landTone[o.material.name]);});
-     await liftRetainedLayers(region);if(renderer.getContext().isContextLost())return;trackLayers.region=region;syncTrackLayers();scene.add(region);document.body.dataset.region='v11';
-   });
-   void loadScenery(new L.GLTFLoader()).then(async landscape=>{
-     if(!landscape||renderer.getContext().isContextLost())return;
-     landscape.traverse(o=>{
-       if(o.isMesh&&!Array.isArray(o.material)&&/water|(?:lake|pond).*surface/i.test(o.material?.name||''))o.material=water;
-     });
-     await liftRetainedLayers(landscape);if(renderer.getContext().isContextLost())return;trackLayers.scenery=landscape;syncTrackLayers();scene.add(landscape);if(document.body.dataset.campus!=='v14')campusLive('v9');window.dispatchEvent(new Event('scenery-ready'));
-   });
-   void addRoads.then(async roads=>{
-     if(!roads||renderer.getContext().isContextLost())return;
-     upgraded.traverse(o=>{if(o.isMesh&&replacedRoadBatchNames.has(o.name))o.visible=false;});
-     surfaceFinish(roads,{mobile:lower});await liftRetainedLayers(roads);
-     if(renderer.getContext().isContextLost())return;
-     trackLayers.connect=roads;syncTrackLayers();scene.add(roads);campusLive('v14');
-   });
- });
+ $('load-status').textContent='模型已齐，正在准备首帧画面…';
+ const canvas=renderer.domElement;
+ canvas.setAttribute('aria-hidden','true');canvas.style.touchAction='none';
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();canvas.hidden=true;bootError('图形已中断，可以重试完整场景。');});
+ const viewport=$('viewport');
+ const w=viewport.clientWidth||innerWidth,h=viewport.clientHeight||innerHeight;
+ renderer.setSize(w,h,false);
+ camera.aspect=w/h;camera.position.set(center.x+1700,1800,center.z+1850);camera.lookAt(center);camera.updateProjectionMatrix();
+ sky.position.copy(camera.position);ride.position.set(drive.state.x,drive.state.y,drive.state.z);
+ let shaderProblem=false;
+ renderer.debug.onShaderError=(ctx,program,vertex,fragment)=>{
+   shaderProblem=true;console.error('3D shader failed',ctx.getShaderInfoLog(vertex),ctx.getShaderInfoLog(fragment));
+ };
+ await requireStages({'首帧图形准备':async()=>{if(renderer.compileAsync)await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera);return true;}},()=>{},60000);
+ renderer.render(scene,camera);
+ if(shaderProblem||renderer.getContext().isContextLost()){renderer.dispose();throw new StageFailure('首帧渲染校验');}
+ viewport.append(canvas);fallback.hidden=true;
+ document.body.dataset.trackDetail=liteMode?'v15-lite':'v15';
+ if(!liteMode)document.body.dataset.region='v11';
+ document.body.dataset.car='formula-v11';
+ campusLive(liteMode?'v15-lite':'v15');
  return {
    jump(){jump=true;},frame(s,dt){
      const w=$('viewport').clientWidth,h=$('viewport').clientHeight;
@@ -389,13 +381,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
      const far=phase==='browse'||mode==='map'?7600:3900;
      if(camera.near!==near||camera.far!==far){camera.near=near;camera.far=far;camera.updateProjectionMatrix();}
      ride.position.set(s.x,s.y,s.z);ride.rotation.set(-Math.atan(s.grade||0),s.heading,0,'YXZ');ride.visible=mode!=='hood'||!live;
-     wheelAngle=(wheelAngle+s.speed*dt/(formulaWheels ? .23 : .215))%(Math.PI*2);
-     if(formulaWheels){
-       for(const f of formulaWheels){
-         if(f.steer)f.pivot.quaternion.copy(f.baseSteer).multiply(deltaWheel.setFromAxisAngle(axisY,-s.steering*.39));
-         f.spin.quaternion.copy(f.baseSpin).multiply(deltaWheel.setFromAxisAngle(axisX,wheelAngle));
-       }
-     }else{wheel.forEach(t=>t.rotation.x=wheelAngle);front.forEach(t=>t.rotation.y=-s.steering*.37);}
+     wheelAngle=(wheelAngle+s.speed*dt/.23)%(Math.PI*2);
+     for(const f of formulaWheels){
+       if(f.steer)f.pivot.quaternion.copy(f.baseSteer).multiply(deltaWheel.setFromAxisAngle(axisY,-s.steering*.39));
+       f.spin.quaternion.copy(f.baseSpin).multiply(deltaWheel.setFromAxisAngle(axisX,wheelAngle));
+     }
      head.set(Math.sin(s.heading),0,Math.cos(s.heading));
      const shot=phase==='broadcast'?intro?.pose:null;
      if(shot){
@@ -424,7 +414,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
      camera.position.copy(eye);camera.lookAt(target);sky.position.copy(eye);renderer.render(scene,camera);
    }};
 }
-const recordsKey='tianyin.v14.local-sector-records';
+const recordsKey='tianyin.v15.local-sector-records';
 function readRecords(){try{return JSON.parse(localStorage.getItem(recordsKey))??[];}catch{return [];}}
 function saveRecords(values){try{localStorage.setItem(recordsKey,JSON.stringify(values));}catch{}}
 function sectorHUD(timing){
@@ -445,37 +435,73 @@ function frame(now){
  const dt=raceFrameSeconds(now,time)||((time&&now-time<=750)?Math.min(.25,(now-time)/1000):0);time=now;
  const i={throttle:active('gas')?1:0,brake:active('brake')?1:0,steer:Number(active('right'))-Number(active('left'))};
  const s=live?drive.step(dt,i):drive.state;
+ const tone=live?engineAudio.update(s.speed,i.throttle,i.brake,dt):null;
  world?.frame(s,dt);
  if(now<noticeUntil)notice.hidden=false;else if(!notice.hidden)notice.hidden=true;
  if(now-(window.lastHud??0)>37){
    window.lastHud=now;sectorHUD(s.sectors);
+   const speedCue=live&&!reduceMotion.matches?clamp((Math.abs(s.speed)-30)/38,0,1):0;
+   $('speed-wash').style.opacity=String(speedCue*.45);
    $('lap').textContent=String(s.lap).padStart(2,'0');$('elapsed').textContent=fmt(s.elapsed);$('best').textContent=fmt(s.best);
    $('speed').textContent=String(Math.round(Math.abs(s.speed)*KM)).padStart(2,'0');
-   $('gear').textContent=s.speed<-.12?'倒车':s.crash>.22?'碰撞':s.onKerb?'路肩':'前进';
+   $('gear').textContent=s.speed<-.12?'倒车':s.crash>.22?'碰撞':s.onKerb?'路肩':tone&&s.speed>.8?`${tone.gear} 挡`:'前进';
    $('power').style.width=Math.min(100,Math.abs(s.speed)/SPEEDOMETER_MAX*100)+'%';miniUpdate(s);
    document.body.dataset.segment=s.segment;document.body.dataset.distanceM=s.distance.toFixed(1);document.body.dataset.completed=s.completed;
  }
 }
+function loadProgress(done,total,label){
+ $('load-progress').max=total+1;
+ $('load-progress').value=done;
+ $('load-status').textContent=(done<total?`已准备 ${done}/${total} 项模型`:'模型文件已齐')+(label?` · ${label}`:'');
+ document.body.dataset.preload=`${done}/${total}`;
+}
+function bootError(message){
+ sceneReady=false;cancelAnimationFrame(anim);
+ $('broadcast-hud').hidden=true;changePhase('loading');
+ document.body.dataset.ready='error';
+ $('load-status').textContent=message;
+ $('welcome-note').textContent='完整场景就绪前不会进入驾驶。';
+ $('load-progress').hidden=true;
+ $('open-flat').hidden=flatMode;
+ observerButton.disabled=false;observerButton.textContent='重试加载';
+ observerButton.onclick=()=>location.reload();
+}
 async function main(){
  try{
-  const [r,bodyWalls,elevation]=await Promise.all([fetch('./assets/track.json'),loadBodyCollision(),loadTerrainHeight()]);
-  terrainHeight=elevation;visibleFences=bodyWalls?.rings??null;
-  const fences=bodyWalls?null:await loadFenceCollision();
-  if(!r.ok)throw Error('未读取到路线');
-  track=await r.json();drive=createDrive(track,{fences,bodyWalls,elevation,sectorRecords:readRecords(),onSectorRecords:saveRecords});mapPrepare();
-  document.body.dataset.collision=bodyWalls?'body':fences?'fences':'legacy';
+  const preliminary=await requireStages({
+    '赛道路线':async()=>{const r=await fetch('./assets/track-v15/course-v15.json');return r.ok?r.json():null;},
+    '围栏碰撞数据':loadBodyCollision,
+    '原场景高程':()=>loadTerrainHeight(),
+    '修订后地形高程':()=>loadTerrainHeight('track-v15/terrain-v15.json')
+  });
+  const bodyWalls=preliminary['围栏碰撞数据'],elevation=preliminary['修订后地形高程'];
+  terrainHeight=elevation;terrainDelta=subtractHeightGrids(elevation,preliminary['原场景高程']);visibleFences=bodyWalls.rings;
+  track=preliminary['赛道路线'];drive=createDrive(track,{bodyWalls,elevation,sectorRecords:readRecords(),onSectorRecords:saveRecords});mapPrepare();
+  document.body.dataset.collision='body';
   intro=createBroadcast(track,{host:$('broadcast-hud'),onEnd:()=>changePhase('choice')});
   activateOrbit(()=>phase,()=>mode,()=>document.body.dataset.render,()=>world?.jump());
- }catch(e){
-  observerButton.textContent='重试加载';observerButton.disabled=false;observerButton.addEventListener('click',()=>location.reload(),{once:true});$('welcome-note').textContent='路线文件暂时无法读取。';document.body.dataset.ready='error';return;
+  if(flatMode){
+   $('welcome-lead').textContent='正在准备平面驾驶地图。';
+   const maps=await requireStages({
+    '校园平面地图':()=>checkedImage('./assets/roads-v11/campus-map.webp'),
+    '校外平面地图':()=>checkedImage('./assets/region-v11/region-map.webp')
+   },loadProgress);
+   world=makeFallback(maps['校园平面地图'],maps['校外平面地图']);
+   document.body.dataset.render='2d';campus2D();
+  }else{
+   world=await make3D('./assets/route-v07.glb');document.body.dataset.render='3d';
+  }
+  $('load-progress').value=$('load-progress').max;
+  sceneReady=true;document.body.dataset.ready='yes';
+  requestAnimationFrame(frame);
+  observerButton.disabled=false;observerButton.textContent='播放赛道介绍';observerButton.onclick=startFilm;
+  if(document.hidden){
+   const resume=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',resume);if(phase==='loading')startFilm();}};
+   document.addEventListener('visibilitychange',resume);
+  }else startFilm();
+ }catch(err){
+  console.warn('Scene stayed at loading:',err.message,err.cause?.message);
+  bootError(err instanceof StageFailure?`未就绪：${err.message}。请重试。`:'场景未能完成加载。请重试。');
  }
- try{world=await make3D('./assets/route-v07.glb');document.body.dataset.render='3d';}
- catch(e){console.warn('Switching to 2D',e.message);world=makeFallback();document.body.dataset.render='2d';campus2D();$('welcome-note').textContent='当前设备用平面画面运行，驾驶和计时仍可用。'}
- observerButton.textContent='播放赛道介绍';observerButton.disabled=false;document.body.dataset.ready='yes';requestAnimationFrame(frame);
- observerButton.addEventListener('click',startFilm,{once:true});
- const launch=()=>{if(phase==='loading')startFilm()};
- if(document.body.dataset.render==='3d'&&document.body.dataset.campus!=='lite'){
-   addEventListener('scenery-ready',launch,{once:true});setTimeout(launch,2600);
- }else launch();
 }
 main();

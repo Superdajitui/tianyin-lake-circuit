@@ -1,5 +1,5 @@
+import {longitudinalDrive} from './vehicle-physics-v15.mjs?v=15';
 import {createSectorTiming} from './sector-timing-v14.mjs?v=14';
-import {SPEEDOMETER_MAX} from './drive-timing.mjs?v=11';
 // Campus kart, metres and seconds. No external runtime. Forward=(sin h,0,cos h).
 // Controls: [0..1] throttle/brake, [-1..1] steer (positive turns RIGHT).
 // speed is signed m/s; elapsed is current lap seconds; best=null until first lap.
@@ -32,11 +32,11 @@ export function createDrive(track,{fences=null,bodyWalls=null,sectorRecords=[],o
   const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
   const num=(x)=>Number.isFinite(+x)?+x:0;
   const angle=x=>Math.atan2(Math.sin(x),Math.cos(x));
-  const approach=(x,y,v)=>x<y?Math.min(y,x+v):Math.max(y,x-v);
-  const state={}; let ix,s,wheel,stopDelay,started,wallTimer;
+  const powertrain=longitudinalDrive();
+  const state={}; let ix,s,wheel,stopDelay,started,wallTimer,lateralAccel;
   const n=seg.length, wrap=i=>(i+n)%n;
   function reset() {
-    const a=seg[0]; ix=0;s=0;sectorTiming.reset();wheel=0;stopDelay=0;started=false;wallTimer=0;
+    const a=seg[0]; ix=0;s=0;sectorTiming.reset();wheel=0;stopDelay=0;started=false;wallTimer=0;lateralAccel=0;
     Object.assign(state,{x:a.x,y:height(a.x,a.z,a.y),z:a.z,heading:Math.atan2(a.ux,a.uz),speed:0,lap:1,elapsed:0,best:null,last:null,crash:0,progress:0,distance:0,trackLength:length,segment:0,steering:0,grade:roadGrade(a.x,a.z,Math.atan2(a.ux,a.uz)),onKerb:false,session:0,completed:0,sectors:sectorTiming.state});
     return state;
   }
@@ -74,26 +74,23 @@ export function createDrive(track,{fences=null,bodyWalls=null,sectorRecords=[],o
     if(started)state.session+=h;
     state.crash=Math.max(0,state.crash-h*2.0);
     wallTimer=Math.max(0,wallTimer-h);
-    // Dual pedal braking; brake doubles as reverse only after settling to rest.
-    const drag=av>0.005?.34+.0018*av*av:0;
-    if(br>.04){
-      if(v>.035){v=Math.max(0,v-(13.35*br+drag)*h);stopDelay=0;}
-      else if(!gas){stopDelay+=h;if(stopDelay>.28) v=Math.max(-4.6,v-(3.6*br+Math.min(0,v)*.38)*h);}
-      else {v=approach(v,0,10*h);stopDelay=0;}
-    }else if(gas>.01){
-      stopDelay=0;
-      if(v<-.02) v=Math.min(0,v+10.0*gas*h);
-      else v=clamp(v+(gas*10.4*(1-Math.max(v,0)/40.5)-drag)*h,0,SPEEDOMETER_MAX);
-    }else{v=approach(v,0,(drag+.18)*h);stopDelay=0;}
-    if(br<.04&&(gas>.01||v>.18)&&v>0)v=clamp(v-9.81*state.grade*h,0,SPEEDOMETER_MAX);
+    // Hold brake after coming to a full stop to engage slow reverse.
+    if(br>.04&&!gas&&v<=.035)stopDelay+=h;else stopDelay=0;
+    const powered=powertrain.step(h,v,{gas,brake:br,reverse:stopDelay>.28,grade:state.grade,lateral:lateralAccel});
+    v=powered.speed;
     av=Math.abs(v);
-    const maxSteer=.53/(1+.026*av), yawDemand=v/1.68*Math.tan(wheel*maxSteer);
-    const yaw=Math.sign(yawDemand)*Math.min(Math.abs(yawDemand),1.95,17.8/Math.max(2,av));
+    const maxSteer=.55/(1+.018*av), yawDemand=v/1.68*Math.tan(wheel*maxSteer);
+    // Lateral grip limits the actual turning radius at speed. Braking straight
+    // before the tight entry is faster than asking the tyres to brake and turn.
+    const lateral=24.0*(1-.27*br*br);
+    const yaw=Math.sign(yawDemand)*Math.min(Math.abs(yawDemand),2.1,lateral/Math.max(2,av));
+    lateralAccel=Math.abs(yaw*v);
     const oldPose={x:state.x,z:state.z,heading:state.heading,steer:oldSteer};
     state.heading=angle(state.heading-yaw*h);
-    if(state.onKerb)v*=Math.exp(-.22*h);
+    const edgeGrip=state.onKerb?Math.exp(-.22*h):1;
+    v*=edgeGrip;
     let fx=Math.sin(state.heading),fz=Math.cos(state.heading);
-    let x=state.x+fx*v*h,z=state.z+fz*v*h;
+    let x=state.x+fx*powered.travel*edgeGrip,z=state.z+fz*powered.travel*edgeGrip;
     let out=project(x,z);
     const advanced={x,z,heading:state.heading,steer:wheel};
     let hit=bodyWalls?bodyWalls.sweep(oldPose,advanced):fences?.clip(state.x,state.z,x,z);

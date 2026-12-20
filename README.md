@@ -1,4 +1,4 @@
-# 天印湖街道赛 · V14
+# 天印湖街道赛 · V15
 [在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/)
 
 南京工程学院江宁校区道路概念。用户提供标注用于选线，未打包卫星截图。比例由图上两处校门控制点粗估，中心线约 3.6 km；道路宽度、建筑高度与地面高差未测绘。仅供虚拟驾驶，不用于施工或赛道认证。
@@ -13,16 +13,17 @@
 
 试玩建议：可用「俯瞰」查看完整走线；手机和平板支持横竖屏触控驾驶。
 
-## V14 正式版
+## V15 正式版
 
 [赛道和校园近景](https://superdajitui.github.io/tianyin-lake-circuit/campus.html)
 
-- 先看 22 秒无声赛道介绍，再选「自由浏览校园」或「驶上赛道」；可以跳过或重播。浏览页可一键查看校外白模。
+- 完整场景和赛车全部加载后才播放 22 秒无声赛道介绍，再选「自由浏览校园」或「驶上赛道」；可以跳过或重播。浏览页可一键查看校外白模。
 - 保留 3.61 km 闭环线路、原围栏和驾驶计时，取消连续边线，按 GLB 车身和四轮轮廓与围栏内缘碰撞；起终点标记保留。
 - 手机和平板分层放置方向键、脚踏、模式切换与复位，按住脚踏时禁用网页文字选择。
-- 用 Blender 重整赛道路面、图书馆西南环岛与林冠，按标注重做两处坡段。基本场景可先驾驶，视觉加强会分段载入。无 WebGL 时自动切换平面；低性能设备可加 ?lite=1 选用轻量模式。
+- 用 Blender 重整赛道路面、图书馆西南环岛与林冠，按标注重做两处坡段。首帧准备完成前锁定驾驶和浏览入口。资源缺失时可重试，也可明确选择 ?flat=1 平面模式；?lite=1 提供完整预载的轻量 3D 版本。
 - 校园道路与周边白模仅用于模拟；部分楼高和道路尺寸为估计。未发布原卫星照片或原地图快照。
 
+- 赛车采用木瓜橙与碳黑涂装，纵向加减速由 [Cannon-es 0.20.0](https://github.com/pmndrs/cannon-es/releases/tag/v0.20.0) 固定步长刚体求解，按车重、轮端功率、轮胎抓地、风阻、下压力和坡道计算。贴墙检测仍按赛车轮廓。图书馆环岛新入口需要提前制动，地图仍沿同一闭环。
 - 三段计时以正式 S1/S2/S3 线为准。紫色代表本设备最快，绿色代表本轮个人最快，黄色代表较慢。颜色参考 [F1 官方术语表](https://www.formula1.com/en/latest/article/f1-glossary-p-t.GBhLQtpeu9b8LrK5VM0F1)。未接入在线排行榜。
 - 地形按 OpenStreetMap 路网的水平位置对齐，以公开 Copernicus DEM GLO‑30（N31E118）约束大地形，按用户标注重现两处坡向。校园道路高程与坡度经过建模，仅供驾驶模拟。
 
@@ -32,7 +33,7 @@
 - Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 - 开放地图校准：[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。教学楼立面参考[南京工程学院校园风光](https://www.njit.edu.cn/info/1033/23483.htm)，未嵌入照片。
-- 预览渲染的 CC0 材质来自 [Poly Haven](https://polyhaven.com/) 和 [ambientCG](https://ambientcg.com/)。Three.js 及附带第三方解码器的署名随各源文件保留。网格以 [meshoptimizer](https://github.com/zeux/meshoptimizer) 压缩。
+- 预览渲染的 CC0 材质来自 [Poly Haven](https://polyhaven.com/) 和 [ambientCG](https://ambientcg.com/)。Three.js、Cannon-es 和附带第三方解码器的许可证随库保留。网格以 [meshoptimizer](https://github.com/zeux/meshoptimizer) 压缩。
 
 
 进入网页后，左下角会提示视觉场景加载进度；下载期间可先开车。

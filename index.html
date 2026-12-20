@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="theme-color" content="#09151c">
-<title>天印湖街道赛 | 校园 V19</title>
+<title>天印湖街道赛 | 校园 V20</title>
 <meta name="description" content="南京工程学院天印湖环线，小型方程式驾驶模拟与校园导览。">
 <link rel="stylesheet" href="screen-v19.css?v=19">
 <link rel="stylesheet" href="broadcast.css?v=9">
 <link rel="stylesheet" href="experience.css?v=13">
 <link rel="stylesheet" href="touch-v19.css?v=19">
 <link rel="stylesheet" href="race-hud-v14.css?v=14">
-<link rel="stylesheet" href="load-screen-v15.css?v=15">
+<link rel="stylesheet" href="load-screen-v20.css?v=20">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-ready="loading" data-mode="map" data-phase="loading">
@@ -21,7 +21,7 @@
   <div class="vignette" aria-hidden="true"></div>
   <div id="speed-wash" aria-hidden="true"></div>
   <header>
-    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V19</span><h1>天印湖街道赛</h1></div></div>
+    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V20</span><h1>天印湖街道赛</h1></div></div>
     <nav class="camera-nav" aria-label="驾驶视角">
       <button type="button" class="mode" data-mode="chase" aria-pressed="false">追车</button>
       <button type="button" class="mode" data-mode="hood" aria-pressed="false">车载</button>
@@ -60,13 +60,15 @@
   <footer><span id="campus-state" role="status">赛道加载中…</span> · 仅供模拟 · <a class="geo-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></footer>
   <section class="welcome" id="welcome" aria-label="赛道加载">
     <div class="welcome-card">
-      <div class="overline">天印湖街道赛 · 校园 V19</div>
+      <div class="overline">天印湖街道赛 · 校园 V20</div>
       <h2>赛道，<br>即将揭晓。</h2>
       <p id="welcome-lead">道路、建筑、周边景色和赛车全部就绪后进入。</p>
       <progress id="load-progress" aria-label="场景准备进度" max="1" value="0"></progress>
       <p id="load-status" role="status">正在读取赛道…</p>
       <button type="button" id="start" disabled>准备中…</button>
-      <small id="welcome-note">完整场景第一次加载可能稍慢。</small>
+      <a id="open-lite" href="?v=20&amp;lite=1" hidden>先进入轻量 3D</a>
+      <a id="open-full" href="?v=20&amp;lite=0" hidden>加载完整 3D</a>
+      <small id="welcome-note">网速较慢时可选轻量 3D，赛车和计时照常。</small>
     </div>
   </section>
   <section id="broadcast-hud" class="broadcast-hud" aria-label="无声赛道介绍" hidden></section>
@@ -110,6 +112,6 @@
   </dialog>
   <noscript><p class="notice">请开启 JavaScript 后运行驾驶模拟。</p></noscript>
 </main>
-<script type="module" src="app.mjs?v=19"></script>
+<script type="module" src="app-v20.mjs?v=20"></script>
 </body>
 </html>

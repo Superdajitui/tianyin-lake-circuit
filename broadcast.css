@@ -1,0 +1,91 @@
+/* Night-vision technical direction. Scoped to the intro HUD. */
+.njbc{--white:#f4faf9;--muted:#a0b6bd;--deep:#07121b;--hair:rgba(160,202,211,.2);--accent:#70f3db;position:absolute;inset:0;z-index:55;overflow:auto;color:var(--white);font-family:Inter,"Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;background:radial-gradient(ellipse at 53% 48%,rgba(6,15,22,.56),rgba(3,9,15,.84) 71%),linear-gradient(90deg,rgba(5,15,23,.94),transparent 60%);overscroll-behavior:contain}
+.njbc[hidden]{display:none!important}
+.njbc *{box-sizing:border-box}
+.njbc-shell{width:min(100%,1280px);min-height:100%;margin:auto;padding:clamp(18px,4vw,60px);padding-top:max(env(safe-area-inset-top),clamp(18px,4vh,60px));padding-bottom:max(env(safe-area-inset-bottom),clamp(18px,4vh,50px));display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;align-items:center;gap:clamp(10px,3vh,32px);isolation:isolate}
+.njbc-id{display:flex;align-items:center;gap:12px;color:#e0efef;font:700 clamp(9px,1.15vw,13px)/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.17em;white-space:nowrap}
+.njbc-id-divider{width:14px;height:1px;background:#85a1a9}
+.njbc-signal,.njbc-slash{width:12px;height:12px;border:2px solid var(--accent);display:inline-block;transform:rotate(45deg);flex:none}
+.njbc-signal::after{content:"";display:block;margin:2px;background:var(--accent);width:4px;height:4px}
+.njbc-skip{font-family:inherit;font-weight:600;font-size:13px;line-height:1.2;letter-spacing:.07em;min-height:44px;min-width:86px;padding:8px 14px;color:var(--white);border:1px solid var(--hair);border-radius:3px;background:#10303a99;cursor:pointer}
+.njbc-skip span{color:var(--accent);margin-left:5px}
+.njbc-skip:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (hover:hover){.njbc-skip:hover{border-color:var(--accent);background:#223e4b}}
+.njbc-board{grid-column:1/-1;display:grid;grid-template-columns:minmax(200px,.78fr) minmax(0,1.24fr);align-items:center;gap:clamp(15px,4vw,72px);width:100%}
+.njbc-data{grid-column:1;grid-row:1;min-width:0}
+.njbc-map{grid-column:2;grid-row:1;min-width:0;position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--hair);border-radius:4px;background:linear-gradient(150deg,#102838cc,#07151ecb 52%,#091922b9);box-shadow:0 12px 44px #0004}
+.njbc-map::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.32;background:linear-gradient(153deg,rgba(90,180,193,.22) 0,transparent 40%),repeating-linear-gradient(130deg,transparent 0 9px,rgba(159,220,239,.035) 9px 10px)}
+.njbc-map-anchor{padding:9px 10px;aspect-ratio:800/550}
+.njbc-map-anchor svg{display:block;width:100%;height:100%;overflow:visible}
+.njbc-map-top,.njbc-map-bottom{position:absolute;inset-inline:12px;display:flex;justify-content:space-between;color:#9cbcc6;font:600 clamp(8px,.8vw,11px)/1.1 ui-monospace,Consolas,monospace;letter-spacing:.09em;pointer-events:none}
+.njbc-map-top{top:11px}.njbc-map-bottom{bottom:11px}
+.njbc-grid{fill:none;stroke:#8fc9d6;stroke-opacity:.085;stroke-width:1}
+.njbc-angles{fill:none;stroke:#9ac3ca;stroke-opacity:.46;stroke-width:2}
+.njbc-base-back,.njbc-base,.njbc-segment{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.njbc-base-back{stroke:#102d3b;stroke-width:14}
+.njbc-base{stroke:#718894;stroke-opacity:.55;stroke-width:7}
+.njbc-segment{stroke-width:7;stroke-dashoffset:1}
+.njbc-marker{fill:#e9fff8;stroke:#0b2330;stroke-width:2.5}
+.njbc-start-box{stroke:#aee6e3;stroke-width:1.5}
+.njbc-focus,.njbc-leader{stroke:#e9fff8;fill:none;stroke-width:1.55}
+.njbc-focus{stroke-dasharray:4 4;stroke-opacity:.69}
+.njbc-apex{fill:#defef7;stroke:#091620;stroke-width:2}
+.njbc-maplabel{fill:#effbf9;font:700 23px/1 ui-monospace,Consolas,monospace;paint-order:stroke;stroke:#091620;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.njbc-over{display:flex;gap:10px;align-items:center;color:var(--accent);font:700 clamp(10px,1.15vw,14px)/1.35 ui-monospace,Consolas,monospace;letter-spacing:.12em}
+.njbc-slash{width:9px;height:9px;border-width:1px}
+.njbc-title{font-weight:800;font-size:clamp(2.25rem,6.9vw,6.25rem);line-height:.96;letter-spacing:-.085em;color:var(--white);margin:.24em 0 .33em}
+.njbc-description{font-size:clamp(.8rem,1.15vw,1.12rem);line-height:1.43;color:#c0d1d5;margin:0 0 1rem;max-width:29ch;min-height:2.86em}
+.njbc-metrics{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr;margin:0 0 clamp(8px,1.8vh,22px);padding:0;border-block:1px solid var(--hair)}
+.njbc-metrics div{padding:10px 0 11px}
+.njbc-metrics div+div{margin-left:10px;padding-left:14px;border-left:1px solid var(--hair)}
+.njbc-metrics dt{margin:0;color:#9cb3bc;font-size:clamp(.7rem,1vw,.88rem);line-height:1.1}
+.njbc-metrics dt span{font:600 .78em/1 ui-monospace,Consolas,monospace;letter-spacing:.12em}
+.njbc-metrics dd{margin:5px 0 0;color:var(--white);font:700 clamp(1.12rem,2.25vw,2rem)/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:-.05em;white-space:nowrap}
+.njbc-sector-list{display:grid;gap:3px;list-style:none;margin:0;padding:0}
+.njbc-sector-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-width:0;border-radius:2px;border-left:3px solid var(--sector);padding:5px 8px;background:#80a7bc12;color:#c8d9dc;font-size:clamp(.68rem,.94vw,.85rem);min-height:30px}
+.njbc-sector-list li.njbc-sector-on{background:#a7dadb28;color:#f8ffff}
+.njbc-sector-list b,.njbc-sector-list strong{font:700 .97em/1.1 ui-monospace,Consolas,monospace;white-space:nowrap}
+.njbc-sector-list b{color:var(--sector)}
+.njbc-sector-list small{margin-left:2px;font:600 .64em/1 ui-monospace,Consolas,monospace;color:#9bb6c0;white-space:nowrap}
+.njbc-sector-list strong{color:#afc8cc}
+.njbc-footer{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(15px,1fr) auto;align-items:center;gap:clamp(7px,1.5vw,18px);color:#c7dadd;font:700 clamp(.65rem,.95vw,.83rem)/1.2 ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.njbc-clock{min-width:8ch;text-align:right;font-variant-numeric:tabular-nums}
+.njbc-progress{height:4px;border-radius:2px;background:#597c874f}
+.njbc-progress>span{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#9af8d3,#5ad8dd);transform-origin:left;transform:scaleX(0)}
+.njbc[data-bc-phase="3"] .njbc-map{border-color:#88c9ca80}
+@media(max-width:780px){.njbc-board{grid-template-columns:minmax(154px,.78fr) minmax(0,1.22fr);gap:15px}.njbc-sector-list small{display:none}}
+@media(max-width:650px) and (orientation:portrait){
+ .njbc-shell{padding-inline:max(14px,env(safe-area-inset-left));gap:12px;align-items:start;grid-template-rows:auto auto auto;align-content:center}
+ .njbc-board{grid-template-columns:minmax(0,1fr);gap:12px}
+ .njbc-map{grid-column:1;grid-row:2}
+ .njbc-data{grid-column:1;grid-row:1;display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);column-gap:11px;align-items:start}
+ .njbc-over,.njbc-title,.njbc-description{grid-column:1}
+ .njbc-title{font-size:clamp(1.9rem,8.2vw,3rem);margin:.15em 0 .15em}
+ .njbc-description{font-size:.75rem;margin:0}
+ .njbc-metrics{grid-column:2;grid-row:1/3;margin:0;align-self:center}
+ .njbc-metrics div{padding:6px 0}
+ .njbc-metrics div+div{margin-left:4px;padding-left:5px}
+ .njbc-metrics dt span{display:none}
+ .njbc-metrics dd{font-size:clamp(.85rem,3.5vw,1.25rem)}
+ .njbc-sector-list{grid-column:2;grid-row:3;margin-top:-9px}
+ .njbc-sector-list li{min-height:22px;font-size:.62rem;padding:3px;gap:4px;border-left-width:2px}
+ .njbc-map-anchor{padding:3px}
+ .njbc-id{gap:7px}
+ .njbc-signal{width:9px;height:9px;border-width:1px}
+ .njbc-signal::after{width:3px;height:3px}
+ .njbc-map-top,.njbc-map-bottom{inset-inline:9px}
+ .njbc-map-top{top:7px}.njbc-map-bottom{bottom:7px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .njbc-shell{width:min(100%,940px);gap:6px;padding:8px max(14px,env(safe-area-inset-left))}
+ .njbc-board{gap:14px;grid-template-columns:minmax(200px,.78fr) minmax(0,1.3fr)}
+ .njbc-title{font-size:clamp(1.7rem,6.6vh,3rem);margin:.18em 0 .19em}
+ .njbc-description{min-height:0;margin:0 0 7px}
+ .njbc-map-anchor{max-height:61vh;padding:2px}
+ .njbc-metrics{margin-bottom:5px}
+ .njbc-metrics div{padding-block:5px}
+ .njbc-metrics dd{font-size:1.08rem}
+ .njbc-sector-list li{min-height:22px;padding-block:3px}
+ .njbc-skip{min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){.njbc,.njbc *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}

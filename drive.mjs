@@ -1,3 +1,4 @@
+import {SPEEDOMETER_MAX} from './drive-timing.mjs?v=11';
 // Campus kart, metres and seconds. No external runtime. Forward=(sin h,0,cos h).
 // Controls: [0..1] throttle/brake, [-1..1] steer (positive turns RIGHT).
 // speed is signed m/s; elapsed is current lap seconds; best=null until first lap.
@@ -65,17 +66,17 @@ export function createDrive(track) {
     // Dual pedal braking; brake doubles as reverse only after settling to rest.
     const drag=av>0.005?.34+.0018*av*av:0;
     if(br>.04){
-      if(v>.035){v=Math.max(0,v-(12.0*br+drag)*h);stopDelay=0;}
+      if(v>.035){v=Math.max(0,v-(13.35*br+drag)*h);stopDelay=0;}
       else if(!gas){stopDelay+=h;if(stopDelay>.28) v=Math.max(-4.6,v-(3.6*br+Math.min(0,v)*.38)*h);}
       else {v=approach(v,0,10*h);stopDelay=0;}
     }else if(gas>.01){
       stopDelay=0;
       if(v<-.02) v=Math.min(0,v+10.0*gas*h);
-      else v=clamp(v+(gas*7.3*(1-Math.max(v,0)/32)-drag)*h,0,28.6);
+      else v=clamp(v+(gas*10.4*(1-Math.max(v,0)/40.5)-drag)*h,0,SPEEDOMETER_MAX);
     }else{v=approach(v,0,(drag+.18)*h);stopDelay=0;}
     av=Math.abs(v);
     const maxSteer=.53/(1+.026*av), yawDemand=v/1.68*Math.tan(wheel*maxSteer);
-    const yaw=Math.sign(yawDemand)*Math.min(Math.abs(yawDemand),1.82,14/Math.max(2,av));
+    const yaw=Math.sign(yawDemand)*Math.min(Math.abs(yawDemand),1.95,17.8/Math.max(2,av));
     state.heading=angle(state.heading-yaw*h);
     if(state.onKerb)v*=Math.exp(-.22*h);
     let fx=Math.sin(state.heading),fz=Math.cos(state.heading);

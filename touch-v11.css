@@ -1,0 +1,40 @@
+/* Tappable bounds are the actual visible buttons, not decorative icons. */
+@media (pointer:coarse),(max-width:700px),(max-height:510px) and (orientation:landscape){
+  .touch {
+    --edge-left:max(9px,calc(env(safe-area-inset-left) + 5px));
+    --edge-right:max(9px,calc(env(safe-area-inset-right) + 5px));
+    --pedal-bottom:max(25px,calc(env(safe-area-inset-bottom) + 12px));
+    --pedal-height:clamp(70px,11.2dvh,88px);
+    --pedal-width:clamp(64px,18.2vw,89px);
+    position:absolute; display:flex; justify-content:space-between;
+    left:var(--edge-left); right:var(--edge-right); bottom:var(--pedal-bottom);
+    gap:8px; z-index:5; width:auto; pointer-events:none; touch-action:none;
+  }
+  .touch>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:0 1 calc(2 * var(--pedal-width) + 6px);min-width:0;pointer-events:none;}
+  .touch button,.touch button[data-action] {
+    display:grid; place-items:center; box-sizing:border-box;
+    width:100%; min-width:0; height:var(--pedal-height); padding:0;
+    border-radius:14px; border:1px solid #98aea9a8;
+    background:#0d202bea; color:#f1faf2;
+    font:800 clamp(16px,5vw,21px)/1 system-ui,sans-serif;
+    touch-action:none; pointer-events:auto; -webkit-tap-highlight-color:transparent;
+    user-select:none; -webkit-user-select:none;
+    box-shadow:0 5px 14px #020a14a6,inset 0 2px 1px #b2d8c825;
+  }
+  .touch button[data-action=left],.touch button[data-action=right]{font-size:42px;padding-bottom:.13em;}
+  .touch button[data-action=gas]{background:#d5ee88f5;color:#102316;border-color:#eaffc3;}
+  .touch button[data-action=brake]{border-color:#e4ad9eb3;}
+  .touch button[data-held=true],.touch button:active{background:#e2f5ba;color:#102316;box-shadow:inset 0 2px 9px #1d2b1b3c;}
+  body[data-phase=drive] .mini,body[data-phase=drive] .speedometer{
+    bottom:calc(max(25px,env(safe-area-inset-bottom) + 12px) + clamp(70px,11.2dvh,88px) + 13px)
+  }
+  body[data-phase=drive] footer{bottom:max(5px,calc(env(safe-area-inset-bottom) + 2px));}
+}
+@media (max-height:510px) and (orientation:landscape){
+  .touch {--pedal-height:clamp(62px,19dvh,75px);--pedal-width:clamp(71px,13.5vw,89px);--pedal-bottom:max(22px,calc(env(safe-area-inset-bottom) + 9px));}
+  body[data-phase=drive] .mini,body[data-phase=drive] .speedometer{bottom:calc(max(22px,env(safe-area-inset-bottom) + 9px) + clamp(62px,19dvh,75px) + 11px)}
+  body[data-phase=drive] .mini{left:max(10px,env(safe-area-inset-left));}
+  body[data-phase=drive] .speedometer{right:max(10px,env(safe-area-inset-right));}
+}
+
+.geo-credit{color:inherit;text-underline-offset:2px;}

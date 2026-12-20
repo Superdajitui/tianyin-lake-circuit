@@ -4,18 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#09151c">
-<title>天印湖街道赛 | 校园 V8</title>
-<meta name="description" content="南京工程学院天印湖环线，T10 三角环岛卡丁车模拟。">
-<link rel="stylesheet" href="screen.css?v=8">
+<title>天印湖街道赛 | 校园 V12</title>
+<meta name="description" content="南京工程学院天印湖环线，T10 三角环岛小型方程式驾驶模拟。">
+<link rel="stylesheet" href="screen.css?v=9">
+<link rel="stylesheet" href="broadcast.css?v=9">
+<link rel="stylesheet" href="experience.css?v=12">
+<link rel="stylesheet" href="touch-v11.css?v=12">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
-<body data-ready="loading" data-mode="chase">
+<body data-ready="loading" data-mode="map" data-phase="loading">
 <main id="app">
   <div class="viewport" id="viewport" aria-label="赛道画面"><canvas id="fallback" aria-hidden="true"></canvas></div>
   <div class="vignette" aria-hidden="true"></div>
   <header>
-    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V8</span><h1>天印湖街道赛</h1></div></div>
-    <nav aria-label="视角">
+    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V12</span><h1>天印湖街道赛</h1></div></div>
+    <nav class="camera-nav" aria-label="驾驶视角">
       <button type="button" class="mode" data-mode="chase" aria-pressed="true">追车</button>
       <button type="button" class="mode" data-mode="hood" aria-pressed="false">车载</button>
       <button type="button" class="mode" data-mode="map" aria-pressed="false">俯瞰</button>
@@ -41,19 +44,44 @@
     <div><button type="button" data-action="left" aria-label="左转">‹</button><button type="button" data-action="right" aria-label="右转">›</button></div>
     <div><button type="button" data-action="brake">刹车</button><button type="button" data-action="gas">油门</button></div>
   </section>
-  <footer><span id="campus-state" role="status">赛道加载中…</span> · 仅供模拟</footer>
-  <section class="welcome" id="welcome" aria-label="赛道介绍">
+  <footer><span id="campus-state" role="status">赛道加载中…</span> · 仅供模拟 · <a class="geo-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></footer>
+  <section class="welcome" id="welcome" aria-label="赛道加载">
     <div class="welcome-card">
-      <div class="overline"><span class="status-dot"></span> 卡丁车模拟 <em>/</em> 概念赛道</div>
-      <h2>三角环岛，<br><i>T10。</i></h2>
-      <p>从北区折角到海贝湖，再进 T10 回头弯。沿 3.6 公里的校园环线，自己跑一圈。</p>
+      <div class="overline">天印湖街道赛 · 校园 V12</div>
+      <h2>赛道，<br>即将揭晓。</h2>
+      <p>正在准备无声赛道介绍。播完可以自由看校园，也可以自己开一圈。</p>
       <button type="button" id="start" disabled>加载赛道…</button>
-      <small id="welcome-note">桌面用键盘，手机用屏幕按键。</small>
-      <a class="preview-link" href="campus.html">看校园 V8 建筑与地形近景</a>
+      <small id="welcome-note">原 3.6 公里驾驶路线保留。</small>
     </div>
+  </section>
+  <section id="broadcast-hud" class="broadcast-hud" aria-label="无声赛道介绍" hidden></section>
+  <section class="welcome choice" id="experience-choice" aria-label="选择体验方式" hidden>
+    <div class="welcome-card choice-card">
+      <div class="overline">天印湖街道赛 · 赛道介绍完毕</div>
+      <h2>现在，<br>你来选。</h2>
+      <p>转一转看看校园，或者直接驶上赛道。两种模式随时可以换。</p>
+      <div class="choice-buttons">
+        <button type="button" id="choose-drive">驶上赛道</button>
+        <button type="button" id="choose-browse">自由浏览校园</button>
+      </div>
+      <div class="choice-links">
+        <button type="button" id="replay-intro">重播无声介绍</button>
+        <a href="campus.html">查看赛道景观和校园近景</a>
+      </div>
+    </div>
+  </section>
+  <section class="experience-tools" aria-label="体验控制">
+    <div class="browse-buttons">
+      <button type="button" data-orbit="out" aria-label="缩小">−</button>
+      <button type="button" data-orbit="in" aria-label="放大">＋</button>
+      <button type="button" data-orbit="home">回到校园</button><button type="button" data-orbit="region">查看周边</button>
+    </div>
+    <button type="button" id="switch-experience">自由浏览校园</button>
+    <button type="button" id="restart-broadcast">重看介绍</button>
+    <p id="browse-hints">拖动查看校园 · 双指或滚轮缩放</p>
   </section>
   <noscript><p class="notice">请开启 JavaScript 后运行驾驶模拟。</p></noscript>
 </main>
-<script type="module" src="app.mjs?v=8"></script>
+<script type="module" src="app.mjs?v=12"></script>
 </body>
 </html>

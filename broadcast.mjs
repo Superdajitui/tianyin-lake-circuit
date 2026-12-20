@@ -9,7 +9,6 @@ const mix=(a,b,q)=>a+(b-a)*q;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const sm=v=>{v=clamp(v);return v*v*(3-2*v)};
 const range=(v,a,b)=>clamp((v-a)/(b-a));
-const wrap=(i,n)=>(i%n+n)%n;
 const sdist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
 function svg(doc,tag,attrs,parent){
  const el=doc.createElementNS(SVG,tag);
@@ -21,9 +20,6 @@ function line(arr,close=false){
  return arr.map(([x,z],i)=>(i?'L':'M')+x.toFixed(1)+','+z.toFixed(1)).join(' ')+(close?' Z':'');
 }
 function km(n,digits=2){return (n/1000).toFixed(digits)}
-function normalize(v){
- const n=Math.hypot(...v)||1;return v.map(x=>x/n);
-}
 function routeData(track){
  if(!Array.isArray(track?.points)||track.points.length<5||
     track.points.some(p=>!Array.isArray(p)||p.length<3||p.slice(0,3).some(x=>!Number.isFinite(x))))
@@ -32,7 +28,6 @@ function routeData(track){
  const idx=Array.isArray(track.sectors)?[...track.sectors]:[];
  const s=idx.length===3&&idx[0]===0&&idx.every((a,i)=>Number.isInteger(a)&&a>=0&&a<n&&(i===0||a>idx[i-1]))
    ? idx:[0,Math.floor(n/3),Math.floor(n*2/3)];
- const ti=Number.isInteger(track.t10)&&track.t10>=0&&track.t10<n?track.t10:Math.floor(n*.65);
  const distance=[0];
  for(let i=0;i<n;i++)distance.push(distance[i]+sdist(pt[i],pt[(i+1)%n]));
  const computed=distance[n];
@@ -49,13 +44,13 @@ function routeData(track){
   const d=distance[last]-distance[first];
   return {first,last,start:distance[first]/computed,end:distance[last]/computed,meters:d/computed*total};
  });
- const width=Number.isFinite(track.halfWidth)&&track.halfWidth>0?track.halfWidth*2:null;
- return {pt,n,ti,center,span,map,seg,distance,computed,total,width};
+ return {pt,n,center,span,map,seg,distance,computed,total};
 }
 function milestones(d){
- const {pt,n,ti,center,span,seg}=d; const T=pt[ti];
- const F=pt[0]; const dx=normalize([pt[wrap(ti+10,n)][0]-pt[wrap(ti-10,n)][0],0,pt[wrap(ti+10,n)][2]-pt[wrap(ti-10,n)][2]]);
+ const {pt,center,span,seg}=d;
+ const F=pt[0];
  const S=seg[1];const M=pt[Math.floor((S.first+S.last)*.5)];
+ const E=seg[2], field=pt[Math.floor((E.first+E.last)*.5)];
  const overview=(px,py,pz)=>({eye:[center[0]+px*span,center[1]+py*span,center[2]+pz*span],target:[...center]});
  const angle=(p,x,y,z)=>({eye:[p[0]+x,p[1]+y,p[2]+z],target:[p[0],p[1]+2,p[2]]});
  return [
@@ -64,8 +59,8 @@ function milestones(d){
   {t:7.8,...overview(.08,1.48,.69)},
   {t:9.1,...angle(M,-span*.32,span*.52,span*.39)},
   {t:12.3,...angle(M,-span*.24,span*.4,span*.25)},
-  {t:13.4,...angle(T,-dx[0]*64+95,163,-dx[2]*64+80)},
-  {t:16.95,...angle(T,dx[2]*71-15,98,-dx[0]*71+28)},
+  {t:13.4,...angle(field,-span*.13,span*.49,span*.42)},
+  {t:16.95,...angle(field,span*.10,span*.42,span*.37)},
   {t:18.3,...overview(-.55,1.2,.88)},
   {t:20.1,...angle(F,89,125,-83)},
   {t:22,...angle(F,46,72,-56)},
@@ -74,7 +69,7 @@ function milestones(d){
 export function createBroadcast(track,{host,onEnd=()=>{},onSkip}={}){
  if(!host?.ownerDocument)throw new TypeError('Broadcast needs an overlay host.');
  const doc=host.ownerDocument;
- const d=routeData(track),{pt,n,ti,map,seg,distance,computed,total,width}=d;
+ const d=routeData(track),{pt,n,map,seg,distance,computed,total}=d;
  const camera=milestones(d);
  const userMotion=doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
  let started=0,running=false,pose=null,phase=-1,pausedAt=0;
@@ -86,7 +81,7 @@ export function createBroadcast(track,{host,onEnd=()=>{},onSkip}={}){
    <div class="njbc-id"><span class="njbc-signal" aria-hidden="true"></span><span>TIAN YIN LAKE</span><span class="njbc-id-divider"></span><span>CIRCUIT BRIEF</span></div>
    <button class="njbc-skip" type="button">跳过 <span aria-hidden="true">↗</span></button>
    <div class="njbc-board">
-    <div class="njbc-map" aria-label="从起终点依次呈现三个赛段和 T10 回头弯">
+    <div class="njbc-map" aria-label="从起终点依次呈现三个赛段">
       <div class="njbc-map-top"><span>TRACK MAP / 01</span><span aria-hidden="true">N ↑</span></div>
       <div class="njbc-map-anchor" aria-hidden="true"></div>
       <div class="njbc-map-bottom"><span>START / FINISH</span><span>JIANGNING · NANJING</span></div>
@@ -120,15 +115,7 @@ export function createBroadcast(track,{host,onEnd=()=>{},onSkip}={}){
  svg(doc,'path',{d:pathBase,class:'njbc-base-back'},art);
  svg(doc,'path',{d:pathBase,class:'njbc-base'},art);
  const paths=seg.map((s,i)=>svg(doc,'path',{d:line(Array.from({length:s.last-s.first+1},(_,j)=>map(pt[(s.first+j)%n]))),stroke:C[i],pathLength:1,'stroke-dasharray':'1 1','stroke-dashoffset':1,class:'njbc-segment'},art));
- const pT=map(pt[ti]);const pF=map(pt[0]);
- const t10G=svg(doc,'g',{class:'njbc-t10','data-feature':'t10'},art);
- const ring=svg(doc,'circle',{cx:pT[0],cy:pT[1],r:22,class:'njbc-focus'},t10G);
- svg(doc,'circle',{cx:pT[0],cy:pT[1],r:6,class:'njbc-apex'},t10G);
- const flip=pT[0]>W*.62?-1:1;
- const lx=pT[0]+flip*54,ly=clamp(pT[1]-46,56,H-54);
- svg(doc,'path',{d:`M${pT[0]},${pT[1]}L${pT[0]+flip*21},${ly}H${lx}`,class:'njbc-leader'},t10G);
- const lt=svg(doc,'text',{x:lx+flip*4,y:ly+5,'text-anchor':flip<0?'end':'start',class:'njbc-maplabel'},t10G);
- lt.textContent='T10';
+ const pF=map(pt[0]);
  const s=svg(doc,'g',{transform:`translate(${pF[0]},${pF[1]}) rotate(-12)`},art);
  svg(doc,'rect',{x:-10,y:-9,width:20,height:18,fill:'#04111a',class:'njbc-start-box'},s);
  for(let j=0;j<3;j++)for(let i=0;i<4;i++)if((i+j)%2===0)svg(doc,'rect',{x:-8+4*i,y:-7+4*j,width:4,height:4,fill:'#fff'},s);
@@ -137,8 +124,8 @@ export function createBroadcast(track,{host,onEnd=()=>{},onSkip}={}){
   {title:'天印湖|街道赛',chapter:'01 · 赛道巡览',detail:'南京工程学院江宁校区 · 驾驶模拟',flag:'赛道导览',sect:-1},
   {title:'全圈|走线',chapter:'02 · 完整走线',detail:'从起终点出发，按顺序经过三个赛段。',flag:'正在描绘路线',sect:-1},
   {title:'三个|赛段',chapter:'03 · 赛段分布',detail:'北区、海贝湖、体育场，依次连成一圈。',flag:'赛段标记',sect:1},
-  {title:'T10|回头弯',chapter:'04 · 重点弯角',detail:'沿湖边进入三角环岛，回转后从东侧出弯。',flag:'弯角特写',sect:2},
-  {title:'回到|起终点',chapter:'05 · 发车准备',detail:width?`全长 ${km(total)} 公里 · 模拟路面宽 ${Number(width.toFixed(1))} 米`:`全长 ${km(total)} 公里 · 三个赛段`,flag:'准备就绪',sect:-1}
+  {title:'体育场|至终点',chapter:'04 · 第三赛段',detail:'沿体育场外侧的赛道回到起终点。',flag:'赛段巡览',sect:2},
+  {title:'回到|起终点',chapter:'05 · 发车准备',detail:`全长 ${km(total)} 公里 · 三个赛段`,flag:'准备就绪',sect:-1}
  ];
  const paint=(time)=>{
   const reduced=!!userMotion?.matches;
@@ -158,8 +145,6 @@ export function createBroadcast(track,{host,onEnd=()=>{},onSkip}={}){
   let i=1;while(i<n&&distance[i]<find)i++;
   const m=map(pt[i%n]);marker.setAttribute('cx',m[0]);marker.setAttribute('cy',m[1]);
   marker.style.opacity=t>=1.29&&t<12.25&&!reduced?'1':'0';
-  t10G.style.opacity=f===3||reduced?'1':f===4?'.74':'.23';
-  ring.setAttribute('r',reduced?'22':f===3?String(20+sm(range(t,13,15))*14):'19');
   if(reduced){pose={eye:[...camera[2].eye],target:[...camera[2].target],progress:time/INTRO_MS};return;}
   let j=1;while(j<camera.length-1&&t>camera[j].t)j++;
   const a=camera[j-1],b=camera[j],p=sm(range(t,a.t,b.t));

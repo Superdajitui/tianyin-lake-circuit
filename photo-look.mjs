@@ -39,11 +39,11 @@ export function surfaceFinish(root,{mobile=false}={}){
  vec3 pp=vPhotoPos*${scale.toFixed(2)};
  vec3 cell=floor(pp);vec3 f=fract(pp); f=f*f*(3.-2.*f);
  float grain=mix(mix(photoRandom(cell),photoRandom(cell+vec3(1,0,0)),f.x),mix(photoRandom(cell+vec3(0,0,1)),photoRandom(cell+vec3(1,0,1)),f.x),f.z);
- float patch=.55*sin(dot(vPhotoPos,vec3(.131,.453,.098)))+.45*sin(dot(vPhotoPos,vec3(-.28,.15,.207)));
+ float surfaceMottle=.55*sin(dot(vPhotoPos,vec3(.131,.453,.098)))+.45*sin(dot(vPhotoPos,vec3(-.28,.15,.207)));
  float detailFade=1.-smoothstep(24.,90.,distance(cameraPosition,vPhotoPos));
- diffuseColor.rgb*=1.+ (grain-.5)*detailFade*${(strength*(mobile?.55:1)).toFixed(3)} + patch*${(strength*.55).toFixed(3)};`)
+ diffuseColor.rgb*=1.+ (grain-.5)*detailFade*${(strength*(mobile?.55:1)).toFixed(3)} + surfaceMottle*${(strength*.55).toFixed(3)};`)
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
- roughnessFactor=clamp(roughnessFactor+patch*${rough.toFixed(3)},.04,1.);`);
+ roughnessFactor=clamp(roughnessFactor+surfaceMottle*${rough.toFixed(3)},.04,1.);`);
    };
    m.customProgramCacheKey=()=>[strength,scale,rough,mobile].join('/');
   }

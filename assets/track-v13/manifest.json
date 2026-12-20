@@ -1,0 +1,134 @@
+{
+  "patch_nodes": [
+    "v13_circuit_deck",
+    "v13_lite_fence_base",
+    "v13_lite_fence_top",
+    "v13_trim_base_static_0_0_1",
+    "v13_trim_base_static_21_2_-1",
+    "v13_trim_base_static_70_-1_0",
+    "v13_trim_base_static_70_0_0",
+    "v13_trim_finish_v12_verge_repair",
+    "v13_trim_lite_East_Athletic_Field_Oval"
+  ],
+  "base_hide_static_deck": [
+    "static_18_-1_1",
+    "static_18_-2_-1",
+    "static_18_999_999"
+  ],
+  "base_hide_edge_paint": [
+    "static_51_-1_1",
+    "static_51_-2_-1",
+    "static_51_999_999",
+    "static_52_-2_-1",
+    "static_53_-1_1",
+    "static_54_999_999"
+  ],
+  "old_timing_retained_from_v12": true,
+  "visibility_lite_only": [
+    "v13_lite_fence_base",
+    "v13_lite_fence_top",
+    "v13_trim_lite_East_Athletic_Field_Oval"
+  ],
+  "lite_hide_static_deck": [
+    "Course_Surface_S1",
+    "Course_Surface_S2",
+    "Course_Surface_S3"
+  ],
+  "lite_hide_edge_paint": [
+    "S1_Paint_0",
+    "S1_Paint_1",
+    "S1_Sector_Edge_0",
+    "S1_Sector_Edge_1",
+    "S2_Paint_0",
+    "S2_Paint_1",
+    "S2_Sector_Edge_0",
+    "S2_Sector_Edge_1",
+    "S3_Paint_0",
+    "S3_Paint_1",
+    "S3_Sector_Edge_0",
+    "S3_Sector_Edge_1"
+  ],
+  "layer_specific_geometry_replacements": [
+    {
+      "asset": "base",
+      "hide": "static_0_0_1",
+      "replacement": "v13_trim_base_static_0_0_1",
+      "material_original": "concrete",
+      "sport": false,
+      "old_triangles": 92,
+      "cut_triangles": 13,
+      "projectedCutM2": 6.252025
+    },
+    {
+      "asset": "base",
+      "hide": "static_21_2_-1",
+      "replacement": "v13_trim_base_static_21_2_-1",
+      "material_original": "track_clay",
+      "sport": true,
+      "old_triangles": 164,
+      "cut_triangles": 14,
+      "projectedCutM2": 679.530725
+    },
+    {
+      "asset": "base",
+      "hide": "static_70_-1_0",
+      "replacement": "v13_trim_base_static_70_-1_0",
+      "material_original": "acad_pave",
+      "sport": false,
+      "old_triangles": 820,
+      "cut_triangles": 21,
+      "projectedCutM2": 1.625128
+    },
+    {
+      "asset": "base",
+      "hide": "static_70_0_0",
+      "replacement": "v13_trim_base_static_70_0_0",
+      "material_original": "acad_pave",
+      "sport": false,
+      "old_triangles": 92,
+      "cut_triangles": 13,
+      "projectedCutM2": 1.553228
+    },
+    {
+      "asset": "finish",
+      "hide": "v12_verge_repair",
+      "replacement": "v13_trim_finish_v12_verge_repair",
+      "material_original": "grass3",
+      "sport": false,
+      "old_triangles": 37,
+      "cut_triangles": 4,
+      "projectedCutM2": 23.277564
+    },
+    {
+      "asset": "lite",
+      "hide": "East_Athletic_Field_Oval",
+      "replacement": "v13_trim_lite_East_Athletic_Field_Oval",
+      "material_original": "terracotta",
+      "sport": true,
+      "old_triangles": 188,
+      "cut_triangles": 92,
+      "projectedCutM2": 378.262538
+    }
+  ],
+  "structural_contacts": [],
+  "mesh_triangle_counts": {
+    "v13_circuit_deck": 6987,
+    "v13_lite_fence_base": 4767,
+    "v13_lite_fence_top": 3314,
+    "v13_trim_base_static_0_0_1": 116,
+    "v13_trim_base_static_21_2_-1": 300,
+    "v13_trim_base_static_70_-1_0": 848,
+    "v13_trim_base_static_70_0_0": 105,
+    "v13_trim_finish_v12_verge_repair": 88,
+    "v13_trim_lite_East_Athletic_Field_Oval": 362
+  },
+  "fence_xy_gap_m": 0.031,
+  "compare_physics_track_SHA256": "331a0cf5701dc167a679f8f19eb294d2b66eced243e8e9e0c377a2144f4218e5",
+  "parts": [
+    "part-00.bin",
+    "part-01.bin",
+    "part-02.bin"
+  ],
+  "compressedBytes": 253045,
+  "unpackedBytes": 752192
+}

@@ -1,9 +1,11 @@
+import {loadFenceCollision} from './fence-collision-v13.mjs?v=13';
+import {clearLitePaint,clearBasePaint,loadVisualTrack} from './track-visual-v13.mjs?v=13';
 import {replacedRoadBatchNames} from './roads-v11-replaced.mjs';
-import {surfaceFinish} from './photo-look.mjs?v=12';
-import {loadCampus,loadScenery,loadRoads,loadRegion,loadTrackFinish,campusLive,campus2D} from './campus-model.mjs?v=12';
-import {createBroadcast} from './broadcast.mjs?v=9';
+import {surfaceFinish} from './photo-look.mjs?v=13';
+import {loadCampus,loadScenery,loadRoads,loadRegion,loadTrackFinish,campusLive,campus2D} from './campus-model.mjs?v=13';
+import {createBroadcast} from './broadcast.mjs?v=13';
 import {orbit,orbitZoom,orbitMove,orbitHome,activateOrbit} from './modes.mjs?v=12';
-import {createDrive} from './drive.mjs?v=11';
+import {createDrive} from './drive.mjs?v=13';
 import {raceFrameSeconds,SPEEDOMETER_MAX,followCamera} from './drive-timing.mjs?v=11';
 const $=id=>document.getElementById(id);
 const C=['#ff8171','#ffd680','#6ce2ee'];
@@ -27,14 +29,24 @@ addEventListener('keydown',e=>{
   if(keyMap[e.code]){keys.add(keyMap[e.code]);e.preventDefault();}
   if(e.repeat)return;
   if(e.code==='KeyR'){reset();e.preventDefault();}
-  if(e.code==='KeyC')selectMode(({chase:'hood',hood:'map',map:'chase',t10:'chase'})[mode]);
+  if(e.code==='KeyC')selectMode(({chase:'hood',hood:'map',map:'chase'})[mode]);
 });
 addEventListener('keyup',e=>{if(keyMap[e.code])keys.delete(keyMap[e.code])});
 function clear(){keys.clear();held.clear();controls.forEach(b=>delete b.dataset.held)}
 addEventListener('blur',clear);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();time=0}});
 for(const b of controls){
-  const drop=e=>{if(held.delete(e.pointerId))feedback();};
+  const unhold=id=>{if(held.delete(id))feedback();};
+  const drop=e=>unhold(e.pointerId);
+  const keyboardId='k-'+b.dataset.action;
+  b.addEventListener('keydown',e=>{
+    if(!live||!['Enter',' '].includes(e.key))return;
+    e.preventDefault();held.set(keyboardId,b.dataset.action);feedback();
+  });
+  b.addEventListener('keyup',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();unhold(keyboardId);}});
+  b.addEventListener('blur',()=>unhold(keyboardId));
+  for(const event of ['selectstart','contextmenu','dragstart'])b.addEventListener(event,e=>e.preventDefault());
+  b.addEventListener('touchstart',e=>{if(live)e.preventDefault();},{passive:false});
   b.addEventListener('pointerdown',e=>{
     if(!live||(e.pointerType==='mouse'&&e.button!==0))return;
     e.preventDefault();b.setPointerCapture?.(e.pointerId);held.set(e.pointerId,b.dataset.action);feedback();
@@ -49,15 +61,41 @@ for(const b of controls){
     }
   });
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evt,drop);
-  b.addEventListener('contextmenu',e=>e.preventDefault());
 }
+// Touch taps on HUD controls should also work directly after a swipe or a pedal hold.
+// Some mobile browsers omit the synthesized click in that sequence.
+const hud=$('app'), pendingTaps=new Map();
+let manualTap=null;
+const hudButton=target=>target?.closest?.('button:not([data-action])');
+hud.addEventListener('pointerdown',e=>{
+ const button=hudButton(e.target);
+ if(e.pointerType==='mouse'||!button||button.disabled)return;
+ pendingTaps.set(e.pointerId,{button,x:e.clientX,y:e.clientY});
+});
+hud.addEventListener('pointerup',e=>{
+ const tap=pendingTaps.get(e.pointerId);pendingTaps.delete(e.pointerId);
+ if(!tap||Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>11||hudButton(document.elementFromPoint(e.clientX,e.clientY))!==tap.button)return;
+ manualTap={x:e.clientX,y:e.clientY,time:performance.now()};
+ tap.button.click();
+});
+hud.addEventListener('pointermove',e=>{
+ const tap=pendingTaps.get(e.pointerId);
+ if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>11)pendingTaps.delete(e.pointerId);
+});
+hud.addEventListener('pointercancel',e=>pendingTaps.delete(e.pointerId));
+addEventListener('blur',()=>pendingTaps.clear());
+hud.addEventListener('click',e=>{
+ // On a view switch the compatibility click can land on a *different*
+ // button now occupying the coordinates of the original one.
+ if(!manualTap||!e.isTrusted||!e.detail||performance.now()-manualTap.time>=500||e.pointerType==='mouse'&&!e.sourceCapabilities?.firesTouchEvents)return;
+ if(Math.hypot(e.clientX-manualTap.x,e.clientY-manualTap.y)<14){e.preventDefault();e.stopImmediatePropagation();}
+},true);
 function active(a){return keys.has(a)||[...held.values()].includes(a)}
 const fmt=s=>{if(s==null)return '—';s=Math.max(0,Math.floor(s*1000+1e-5));return String(Math.floor(s/60000))+':'+String(Math.floor(s/1000)%60).padStart(2,'0')+'.'+String(s%1000).padStart(3,'0')};
 function selectMode(m){
  mode=m;document.body.dataset.mode=m;
  for(const b of document.querySelectorAll('.mode'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));
  world?.jump();
- if(live&&m==='t10')say('T10 三角环岛 · 湖边进入，东侧出弯');
 }
 for(const b of document.querySelectorAll('.mode'))b.addEventListener('click',()=>selectMode(b.dataset.mode));
 function reset(){if(!drive)return;clear();drive.reset();selectMode('chase');say('已回到起终点',1.1)}
@@ -96,7 +134,7 @@ function mapPrepare(){
   for(let j=a;j<=b;j++){const u=p[j%p.length],[x,z]=f(u[0],u[2]);j===a?c.moveTo(x,z):c.lineTo(x,z)}
   c.strokeStyle=C[s];c.lineWidth=5;c.lineJoin='round';c.lineCap='round';c.stroke();
  }
- const T=p[track.t10];const [i,j]=f(T[0],T[2]);c.beginPath();c.arc(i,j,8,0,Math.PI*2);c.strokeStyle='#f7fff4';c.lineWidth=2;c.stroke();
+ const [i,j]=f(p[0][0],p[0][2]);c.fillStyle='#eef3dc';c.fillRect(i-3,j-3,6,6);
 }
 function miniUpdate(s){
  const c=$('mini').getContext('2d');if(!mapRange)return;
@@ -113,18 +151,18 @@ function makeFallback(){
   frame(s){
    const d=Math.min(1.5,devicePixelRatio||1),w=Math.round(fallback.clientWidth*d),h=Math.round(fallback.clientHeight*d);
    if(w!==fallback.width||h!==fallback.height){fallback.width=w;fallback.height=h;}
-   const overview=mode==='map'||!live, inspect=mode==='t10'&&live, spot=track.points[track.t10];
-   const pano=phase==='browse',film=phase==='broadcast'&&intro?.pose;
-   const size=pano?Math.min(w,h)/(1450*orbit.distance/1065):film?Math.min(w,h)/clamp(Math.hypot(film.eye[0]-film.target[0],film.eye[1]-film.target[1],film.eye[2]-film.target[2]),230,1850):overview?Math.min(w,h)/1450:inspect?Math.min(w,h)/230:Math.min(w,h)/(mode==='hood'?40:57);
-   const X=pano?orbit.x:film?film.target[0]:overview?0:inspect?spot[0]:s.x, Z=pano?orbit.z:film?film.target[2]:overview?0:inspect?spot[2]:s.z;
+   const overview=mode==='map'||!live;
+   const pano=phase==='browse'||(live&&mode==='map'),film=phase==='broadcast'&&intro?.pose;
+   const size=pano?Math.min(w,h)/(1450*orbit.distance/1065):film?Math.min(w,h)/clamp(Math.hypot(film.eye[0]-film.target[0],film.eye[1]-film.target[1],film.eye[2]-film.target[2]),230,1850):overview?Math.min(w,h)/1450:Math.min(w,h)/(mode==='hood'?40:57);
+   const X=pano?orbit.x:film?film.target[0]:overview?0:s.x, Z=pano?orbit.z:film?film.target[2]:overview?0:s.z;
    c.setTransform(1,0,0,1,0,0);c.fillStyle='#233938';c.fillRect(0,0,w,h);
-   c.translate(w/2,overview?h/2:(inspect?h*.53:h*.60));if(!overview&&!inspect)c.rotate(s.heading+Math.PI);
+   c.translate(w/2,overview?h/2:h*.60);if(!overview)c.rotate(s.heading+Math.PI);
    c.scale(size,size);c.translate(-X,-Z);
    if(regionMap.complete&&regionMap.naturalWidth)c.drawImage(regionMap,-2450,-2500,4900,5300);
    if(campusMap.complete&&campusMap.naturalWidth)c.drawImage(campusMap,-905*.923,-825*.923,1714*.923,2048*.923);
    const p=track.points;
-   c.beginPath();p.forEach((u,i)=>i?c.lineTo(u[0],u[2]):c.moveTo(u[0],u[2]));c.closePath();c.lineJoin='round';c.strokeStyle='#dce2b7';c.lineWidth=11;c.stroke();c.strokeStyle='#26333c';c.lineWidth=9;c.stroke();
-   if(!overview&&!inspect){
+   c.beginPath();p.forEach((u,i)=>i?c.lineTo(u[0],u[2]):c.moveTo(u[0],u[2]));c.closePath();c.lineJoin='round';c.strokeStyle='#27353b';c.lineWidth=10.2;c.stroke();
+   if(!overview){
      const a=p[0],b=p[1];c.save();c.translate(a[0],a[2]);
      const angle=Math.atan2(b[0]-a[0],b[2]-a[2]);c.rotate(-angle);
      for(let col=0;col<8;col++)for(let row=0;row<2;row++){
@@ -156,7 +194,18 @@ async function make3D(mdl){
  }));sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
 
  const camera=new T.PerspectiveCamera(62,1,.30,3900);const model=(await new L.GLTFLoader().loadAsync(mdl)).scene;
- surfaceFinish(model,{mobile:lower});scene.add(model);
+ clearLitePaint(model);surfaceFinish(model,{mobile:lower});scene.add(model);
+ const trackLayers={lite:model};
+ let visualTrack=null;
+ const syncTrackLayers=()=>{
+   if(!visualTrack||renderer.getContext().isContextLost())return;
+   const active=visualTrack.setVisibility(trackLayers);
+   if(active)document.body.dataset.trackDetail=active;
+ };
+ void loadVisualTrack(new L.GLTFLoader()).then(overlay=>{
+   if(!overlay||renderer.getContext().isContextLost())return;
+   visualTrack=overlay;syncTrackLayers();scene.add(overlay.group);
+ });
  const amb=new T.HemisphereLight(0xd9e7f0,0x555948,1.92);
  const sun=new T.DirectionalLight(0xffeee0,2.63);sun.position.set(490,570,-388);scene.add(amb,sun);
  const exterior=new T.Mesh(new T.PlaneGeometry(10000,10000),new T.MeshLambertMaterial({color:'#253c42'}));
@@ -214,7 +263,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
    upgraded.traverse(o=>{
      if(o.isMesh&&!Array.isArray(o.material)&&/water|(?:lake|pond).*surface/i.test(o.material?.name||''))o.material=water;
    });
-   surfaceFinish(upgraded,{mobile:lower});
+   clearBasePaint(upgraded);surfaceFinish(upgraded,{mobile:lower});
+   trackLayers.base=upgraded;delete trackLayers.lite;syncTrackLayers();
    scene.remove(model); scene.add(upgraded);
    const oldMat=new Set(),oldGeom=new Set();
    model.traverse(o=>{if(o.isMesh){oldGeom.add(o.geometry);for(const m of [].concat(o.material))if(m)oldMat.add(m);}});
@@ -231,26 +281,28 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
      if(old.some(o=>!o?.isMesh)||fresh.some(o=>!o?.isMesh))return;
      surfaceFinish(layer,{mobile:lower});scene.add(layer);
      old.forEach(o=>{o.visible=false;});
-     document.body.dataset.trackDetail='v12';
+     trackLayers.finish=layer;
+     if(!visualTrack)document.body.dataset.trackDetail='v12';
+     syncTrackLayers();
    });
    void addRegion.then(region=>{
      if(!region||renderer.getContext().isContextLost())return;
      const landTone={context_plain:[.32,.365,.342],context_wood:[.237,.317,.275],context_lane:[.214,.249,.242],context_water:[.247,.34,.37]};
      region.traverse(o=>{if(o.isMesh&&o.material?.color&&landTone[o.material.name])o.material.color.setRGB(...landTone[o.material.name]);});
-     scene.add(region);document.body.dataset.region='v11';
+     trackLayers.region=region;syncTrackLayers();scene.add(region);document.body.dataset.region='v11';
    });
    void loadScenery(new L.GLTFLoader()).then(landscape=>{
      if(!landscape||renderer.getContext().isContextLost())return;
      landscape.traverse(o=>{
        if(o.isMesh&&!Array.isArray(o.material)&&/water|(?:lake|pond).*surface/i.test(o.material?.name||''))o.material=water;
      });
-     scene.add(landscape);if(document.body.dataset.campus!=='v12')campusLive('v9');window.dispatchEvent(new Event('scenery-ready'));
+     trackLayers.scenery=landscape;syncTrackLayers();scene.add(landscape);if(document.body.dataset.campus!=='v13')campusLive('v9');window.dispatchEvent(new Event('scenery-ready'));
    });
    void addRoads.then(roads=>{
      if(!roads||renderer.getContext().isContextLost())return;
      upgraded.traverse(o=>{if(o.isMesh&&replacedRoadBatchNames.has(o.name))o.visible=false;});
      surfaceFinish(roads,{mobile:lower});
-     scene.add(roads);campusLive('v12');
+     trackLayers.connect=roads;syncTrackLayers();scene.add(roads);campusLive('v13');
    });
  });
  return {
@@ -261,7 +313,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
        if(slowFrames>72&&dtAvg>.044&&ratio>.81){ratio=Math.max(.80,ratio-.17);renderer.setPixelRatio(ratio);slowFrames=0;}}
 
      if(w!==width||h!==height){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();width=w;height=h;jump=true;}
-     const near=phase==='browse'?Math.max(1,orbit.distance*.025):mode==='map'||!live?20:mode==='t10'?4:.24;
+     const near=phase==='browse'?Math.max(1,orbit.distance*.025):mode==='map'||!live?20:.24;
      const far=phase==='browse'||mode==='map'?7600:3900;
      if(camera.near!==near||camera.far!==far){camera.near=near;camera.far=far;camera.updateProjectionMatrix();}
      ride.position.set(s.x,s.y,s.z);ride.rotation.y=s.heading;ride.visible=mode!=='hood'||!live;
@@ -280,8 +332,6 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
        const d=orbit.distance*(w/h<.78?1.22:1),r=Math.cos(orbit.pitch)*d;
        target.set(orbit.x,2,orbit.z);
        desire.set(orbit.x+Math.cos(orbit.yaw)*r,2+Math.sin(orbit.pitch)*d,orbit.z+Math.sin(orbit.yaw)*r);
-     }else if(mode==='t10'&&live){
-       const [x,y,z]=track.points[track.t10];target.set(x-18,0,z-21);desire.set(x+84,153,z-111);
      }else if(mode==='map'||!live){
        const radial=(w/h<.83?1880:1530)*zoom;target.copy(center);target.z+=22;
        desire.set(center.x+Math.cos(yaw)*radial*.67,radial,center.z+Math.sin(yaw)*radial*.67);
@@ -317,8 +367,10 @@ function frame(now){
 }
 async function main(){
  try{
-  const r=await fetch('./assets/track.json');if(!r.ok)throw Error('未读取到路线');
-  track=await r.json();drive=createDrive(track);mapPrepare();
+  const [r,fences]=await Promise.all([fetch('./assets/track.json'),loadFenceCollision()]);
+  if(!r.ok)throw Error('未读取到路线');
+  track=await r.json();drive=createDrive(track,{fences});mapPrepare();
+  document.body.dataset.collision=fences?'fences':'legacy';
   intro=createBroadcast(track,{host:$('broadcast-hud'),onEnd:()=>changePhase('choice')});
   activateOrbit(()=>phase,()=>mode,()=>document.body.dataset.render,()=>world?.jump());
  }catch(e){

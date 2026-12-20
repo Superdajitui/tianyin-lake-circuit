@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="theme-color" content="#09151c">
-<title>天印湖街道赛 | 校园 V12</title>
-<meta name="description" content="南京工程学院天印湖环线，T10 三角环岛小型方程式驾驶模拟。">
+<title>天印湖街道赛 | 校园 V13</title>
+<meta name="description" content="南京工程学院天印湖环线，小型方程式驾驶模拟与校园导览。">
 <link rel="stylesheet" href="screen.css?v=9">
 <link rel="stylesheet" href="broadcast.css?v=9">
-<link rel="stylesheet" href="experience.css?v=12">
-<link rel="stylesheet" href="touch-v11.css?v=12">
+<link rel="stylesheet" href="experience.css?v=13">
+<link rel="stylesheet" href="touch-v13.css?v=13">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-ready="loading" data-mode="map" data-phase="loading">
@@ -17,12 +18,11 @@
   <div class="viewport" id="viewport" aria-label="赛道画面"><canvas id="fallback" aria-hidden="true"></canvas></div>
   <div class="vignette" aria-hidden="true"></div>
   <header>
-    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V12</span><h1>天印湖街道赛</h1></div></div>
+    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V13</span><h1>天印湖街道赛</h1></div></div>
     <nav class="camera-nav" aria-label="驾驶视角">
-      <button type="button" class="mode" data-mode="chase" aria-pressed="true">追车</button>
+      <button type="button" class="mode" data-mode="chase" aria-pressed="false">追车</button>
       <button type="button" class="mode" data-mode="hood" aria-pressed="false">车载</button>
-      <button type="button" class="mode" data-mode="map" aria-pressed="false">俯瞰</button>
-      <button type="button" class="mode" data-mode="t10" aria-pressed="false">T10</button>
+      <button type="button" class="mode" data-mode="map" aria-pressed="true">俯瞰</button>
     </nav>
   </header>
   <section class="telemetry" aria-label="计时仪表">
@@ -41,13 +41,13 @@
     <div class="keyhint"><kbd>WASD</kbd> 或方向键驾驶 · <kbd>R</kbd> 复位</div><button id="reset" type="button">复位</button>
   </section>
   <section class="touch" aria-label="触控驾驶">
-    <div><button type="button" data-action="left" aria-label="左转">‹</button><button type="button" data-action="right" aria-label="右转">›</button></div>
-    <div><button type="button" data-action="brake">刹车</button><button type="button" data-action="gas">油门</button></div>
+    <div><button type="button" data-action="left" aria-label="左转"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="m20 7-9 9 9 9"/></svg></button><button type="button" data-action="right" aria-label="右转"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="m12 7 9 9-9 9"/></svg></button></div>
+    <div><button type="button" data-action="brake" aria-label="刹车"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M10 9h12v14H10zM6 10v12m20-12v12M13 13h6m-6 5h6"/></svg></button><button type="button" data-action="gas" aria-label="油门"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="m17 5-8 12h7l-1 10 8-13h-7z"/></svg></button></div>
   </section>
   <footer><span id="campus-state" role="status">赛道加载中…</span> · 仅供模拟 · <a class="geo-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></footer>
   <section class="welcome" id="welcome" aria-label="赛道加载">
     <div class="welcome-card">
-      <div class="overline">天印湖街道赛 · 校园 V12</div>
+      <div class="overline">天印湖街道赛 · 校园 V13</div>
       <h2>赛道，<br>即将揭晓。</h2>
       <p>正在准备无声赛道介绍。播完可以自由看校园，也可以自己开一圈。</p>
       <button type="button" id="start" disabled>加载赛道…</button>
@@ -82,6 +82,6 @@
   </section>
   <noscript><p class="notice">请开启 JavaScript 后运行驾驶模拟。</p></noscript>
 </main>
-<script type="module" src="app.mjs?v=12"></script>
+<script type="module" src="app.mjs?v=13"></script>
 </body>
 </html>

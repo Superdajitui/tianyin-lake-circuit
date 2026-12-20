@@ -2,7 +2,7 @@ import {SPEEDOMETER_MAX} from './drive-timing.mjs?v=11';
 // Campus kart, metres and seconds. No external runtime. Forward=(sin h,0,cos h).
 // Controls: [0..1] throttle/brake, [-1..1] steer (positive turns RIGHT).
 // speed is signed m/s; elapsed is current lap seconds; best=null until first lap.
-export function createDrive(track) {
+export function createDrive(track,{fences=null}={}) {
   if (!track || !Array.isArray(track.points)) throw new TypeError('Expected track.points');
   const P=[], seg=[], widths=Number(track.halfWidth);
   const half=Number.isFinite(widths)&&widths>0 ? widths : 4.5;
@@ -81,10 +81,22 @@ export function createDrive(track) {
     if(state.onKerb)v*=Math.exp(-.22*h);
     let fx=Math.sin(state.heading),fz=Math.cos(state.heading);
     let x=state.x+fx*v*h,z=state.z+fz*v*h;
-    const out=project(x,z);
-    if(out.d>bound){
+    let out=project(x,z);
+    let hit=fences?.clip(state.x,state.z,x,z);
+    if(!fences&&out.d>bound){
       const nx=(x-out.px)/out.d,nz=(z-out.pz)/out.d;
-      x=out.px+nx*bound;z=out.pz+nz*bound;
+      hit={x:out.px+nx*bound,z:out.pz+nz*bound,nx,nz};
+    }
+    if(hit){
+      const {nx,nz}=hit;
+      const remX=x-hit.x,remZ=z-hit.z;x=hit.x;z=hit.z;
+      if(fences){
+        const normal=remX*nx+remZ*nz;
+        const tx=x+remX-normal*nx,tz=z+remZ-normal*nz;
+        const next=fences.clip(x,z,tx,tz);
+        x=next?.x??tx;z=next?.z??tz;
+        out=project(x,z);
+      }
       const dot=fx*nx+fz*nz,impact=v*dot;
       if(impact>0.01){
         if(wallTimer<=0 && impact>.65){
@@ -97,7 +109,7 @@ export function createDrive(track) {
           state.heading=angle(state.heading+angle(Math.atan2(tx,tz)-state.heading)*(1-Math.exp(-h*5)));
       }
     }
-    state.onKerb=out.d>bound*.79;
+    state.onKerb=!fences&&out.d>bound*.79;
     state.speed=v;state.x=x;state.z=z;state.y=out.py;
     const prev=s/length,newp=out.arc/length,ds=delta(out.arc,s);
     if(ds>0 && ds<Math.min(length*.19,2.6*half)){

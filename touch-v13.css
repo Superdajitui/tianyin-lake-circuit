@@ -1,0 +1,67 @@
+/* On touch layouts, reserve separate vertical bands for pedals, tools and gauges. */
+@media (any-pointer:coarse),(max-width:700px),(max-height:510px) and (orientation:landscape){
+  #app {--edge-l:max(10px,calc(env(safe-area-inset-left) + 6px));--edge-r:max(10px,calc(env(safe-area-inset-right) + 6px));
+    --pedal-base:max(24px,calc(env(safe-area-inset-bottom) + 10px));--pedal-height:clamp(65px,11dvh,90px);
+    --pedal-width:clamp(64px,18vw,100px);--tool-height:40px;--tool-gap:8px;
+    --tools-y:calc(var(--pedal-base) + var(--pedal-height) + var(--tool-gap));
+    --gauges-y:calc(var(--tools-y) + var(--tool-height) + var(--tool-gap));}
+  #app :is(.touch,.touch button,.touch button *,nav button,.experience-tools button,#reset){
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+  }
+  .touch{
+    position:absolute;display:flex;justify-content:space-between;gap:8px;
+    left:var(--edge-l);right:var(--edge-r);bottom:var(--pedal-base);
+    z-index:5;width:auto;pointer-events:none;touch-action:none;
+  }
+  .touch>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:0 1 calc(2 * var(--pedal-width) + 6px);min-width:0;pointer-events:none}
+  .touch button,.touch button[data-action]{
+    display:flex;justify-content:center;align-items:center;gap:4px;box-sizing:border-box;margin:0;
+    width:100%;min-width:0;height:var(--pedal-height);padding:0;
+    border-radius:14px;border:1px solid #98aea9a8;
+    background:#0d202bf2;color:#f1faf2;
+    font:800 clamp(13px,2vh,17px)/1 system-ui,sans-serif;
+    touch-action:none;pointer-events:auto;
+    box-shadow:0 5px 14px #020a14a6,inset 0 2px 1px #b2d8c825;
+  }
+  .touch svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .touch :is([data-action=left],[data-action=right]) svg{width:34px;height:34px;stroke-width:3.5}
+  .touch :is([data-action=gas],[data-action=brake]){flex-direction:column}
+  .touch :is([data-action=gas],[data-action=brake])::after{content:attr(aria-label);pointer-events:none}
+  .touch button[data-action=gas]{background:#d5ee88fa;color:#102316;border-color:#eaffc3}
+  .touch button[data-action=brake]{border-color:#e4ad9eb3}
+  .touch button[data-held=true],.touch button:active{background:#e2f5ba;color:#102316;box-shadow:inset 0 2px 9px #1d2b1b3c}
+  body[data-phase=drive] .experience-tools{
+    top:auto;bottom:var(--tools-y);left:var(--edge-l);max-width:calc(100% - var(--edge-l) - var(--edge-r) - 70px);
+    flex-wrap:nowrap;gap:5px;z-index:4;
+  }
+  body[data-phase=drive] .experience-tools button,#app #reset{min-height:var(--tool-height);white-space:nowrap;font-size:13px;padding:0 9px}
+  body[data-phase=drive] .instructions{right:var(--edge-r);top:auto;bottom:var(--tools-y);z-index:4}
+  .instructions .keyhint{display:none}
+  body[data-phase=drive] .mini,body[data-phase=drive] .speedometer{bottom:var(--gauges-y);pointer-events:none}
+  body[data-phase=drive] .mini{left:var(--edge-l)}
+  body[data-phase=drive] .speedometer{right:var(--edge-r)}
+  #app>footer{bottom:max(3px,calc(env(safe-area-inset-bottom) + 1px));left:var(--edge-l);line-height:1.15;font-size:9px}
+}
+@media (any-pointer:coarse) and (min-width:701px) and (min-height:511px){
+  body[data-phase=drive] .mini{width:clamp(142px,19vw,208px)}
+}
+@media (max-height:550px) and (orientation:landscape){
+  #app{--pedal-base:max(20px,calc(env(safe-area-inset-bottom) + 6px));--pedal-height:clamp(56px,17dvh,74px);--pedal-width:clamp(74px,14vw,94px);--tool-height:36px;--tool-gap:5px}
+  body[data-phase=drive] .mini{width:102px;padding:5px}
+  body[data-phase=drive] .mini canvas{margin:3px 0 1px}
+  body[data-phase=drive] .mini .sectors{display:none}
+  body[data-phase=drive] .speedometer{min-width:94px;padding:7px 9px}
+  body[data-phase=drive] .speedometer strong{font-size:35px}
+  body[data-phase=drive] .notice{top:65px}
+}
+@media (max-height:550px) and (orientation:landscape) and (min-width:701px){
+  body[data-phase=drive] .telemetry{top:70px;left:var(--edge-l);gap:5px}
+  body[data-phase=drive] .metric{min-width:auto;padding:5px 8px}
+  body[data-phase=drive] .metric strong{font-size:15px}
+  body[data-phase=drive] .metric span{font-size:9px}
+}
+@media (max-height:385px) and (orientation:landscape){
+  body[data-phase=drive] .mini{width:84px}
+  body[data-phase=drive] .mini .mini-head{display:none}
+}
+.geo-credit{color:inherit;text-underline-offset:2px}

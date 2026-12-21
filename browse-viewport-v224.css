@@ -1,0 +1,8 @@
+/* Use the measured visible viewport while browsing on a horizontal phone too.
+   The generic >300px app minimum would hide the bottom of the campus canvas. */
+body[data-phase=browse][data-touch-landscape] #app {
+ position:absolute;left:var(--race-vx,0px);top:var(--race-vy,0px);
+ width:var(--race-vw,100vw);height:var(--race-vh,100vh);min-height:0;
+ max-width:calc(100vw - var(--race-vx,0px));max-height:calc(100vh - var(--race-vy,0px));
+ max-height:calc(100dvh - var(--race-vy,0px));
+}

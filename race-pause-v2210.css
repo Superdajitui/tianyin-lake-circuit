@@ -1,0 +1,35 @@
+/* Same-row pause control; keep the active canvas and existing operations visible. */
+#app .race-actions #race-pause{
+ box-sizing:border-box;display:grid;place-items:center;flex:none;
+ width:53px;min-height:44px;padding:0 6px;white-space:nowrap;
+ border:1px solid #acc6929c;border-radius:8px;background:#142d2bea;color:#edf4e5;
+ font:700 12px/1.2 system-ui,sans-serif;
+}
+#app .race-actions #race-pause[aria-pressed=true]{
+ background:#d6edab;border-color:#e0fac0;color:#14291b;
+}
+#app .race-actions #race-pause:focus-visible{outline:2px solid #d8f3ab;outline-offset:2px}
+#app .race-actions:is([data-input=touch],[data-input=pen]) #race-pause:focus{outline:none}
+#app #race-paused-status{
+ position:absolute;top:50%;left:50%;z-index:4;transform:translate(-50%,-50%);
+ border:1px solid #a1ba8a8f;border-radius:8px;padding:7px 14px;
+ background:#0b1d24db;color:#e2f0ce;font:700 14px/1.25 system-ui,sans-serif;white-space:nowrap;
+ pointer-events:none;user-select:none;
+}
+#app #race-paused-status[hidden]{display:none}
+body[data-phase=drive][data-race-paused=true] #app .touch{opacity:.45;pointer-events:none}
+body[data-phase=drive][data-touch-landscape] #app .race-actions #race-pause{font-size:11px;width:46px}
+body[data-phase=drive][data-touch-landscape] #app .race-instruments{
+ width:min(332px,calc(100% - var(--race-left) - var(--race-right) - 110px));
+}
+@media (max-width:365px) and (orientation:portrait){
+ body[data-phase=drive] #app>.site-head .identity{min-width:0;gap:6px}
+ body[data-phase=drive] #app>.site-head .identity h1{font-size:clamp(15px,4.9vw,18px);white-space:nowrap}
+ body[data-phase=drive] #app .race-actions{gap:4px}
+ body[data-phase=drive] #app .race-actions #race-pause{width:44px}
+}
+@media (max-width:420px) and (orientation:landscape){
+ body[data-phase=drive][data-touch-landscape] #app .race-instruments{
+  grid-template-columns:minmax(0,1fr) 52px;
+ }
+}

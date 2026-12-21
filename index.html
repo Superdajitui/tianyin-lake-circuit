@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="theme-color" content="#09151c">
-<title>天印湖街道赛 | 校园 V22.9</title>
+<title>天印湖街道赛 | 校园 V22.10</title>
 <meta name="description" content="南京工程学院天印湖环线，小型方程式驾驶模拟与校园导览。">
 <link rel="stylesheet" href="screen-v19.css?v=19">
 <link rel="stylesheet" href="broadcast.css?v=9">
@@ -19,6 +19,7 @@
 <script defer src="boot-compat-v21.js?v=21"></script>
 <link rel="stylesheet" href="browse-viewport-v224.css">
 <link rel="stylesheet" href="race-lap-pair-v229.css">
+<link rel="stylesheet" href="race-pause-v2210.css">
 </head>
 <body data-ready="loading" data-mode="map" data-phase="loading">
 <main id="app">
@@ -26,9 +27,10 @@
   <div class="vignette" aria-hidden="true"></div>
   <div id="speed-wash" aria-hidden="true"></div>
   <header class="site-head">
-    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V22.9</span><h1>天印湖街道赛</h1></div></div>
+    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V22.10</span><h1>天印湖街道赛</h1></div></div>
     <div id="race-actions" class="race-actions" aria-label="驾驶操作" hidden>
       <button type="button" id="reset">复位</button>
+      <button type="button" id="race-pause" aria-keyshortcuts="P Escape" aria-pressed="false" title="P / Esc · START / Options">暂停</button>
       <button type="button" id="race-more" aria-expanded="false" aria-controls="race-options">更多<span aria-hidden="true">⌄</span></button>
       <div id="race-options" class="race-options" role="group" aria-label="其他驾驶操作" hidden>
         <div class="race-camera" role="group" aria-label="驾驶视角">
@@ -39,7 +41,7 @@
         <button id="drive-browse" type="button">自由浏览</button>
         <button id="drive-replay" type="button">重看介绍</button>
         <button id="landscape-reset" type="button">复位</button>
-        <small class="race-keyhint"><kbd>WASD</kbd> 驾驶 · <kbd>C</kbd> 视角 · <kbd>R</kbd> 复位</small>
+        <small class="race-keyhint"><kbd>WASD</kbd> 驾驶 · <kbd>C</kbd> 视角 · <kbd>R</kbd> 复位 · <kbd>P</kbd> 暂停</small>
       </div>
     </div>
   </header>
@@ -64,7 +66,8 @@
   </aside>
   </div>
   <div id="notice" class="notice" role="status" hidden></div>
-  <div class="speedometer" aria-label="模拟车速"><strong id="speed">00</strong><span>KM/H</span><div class="throttle"><i id="power"></i></div><div id="gear">前进</div><div id="gamepad-status" role="status" hidden title="左摇杆转向 · RT/R2 油门 · LT/L2 刹车"></div><button type="button" id="gamepad-open" hidden aria-haspopup="dialog">手柄检测</button></div>
+  <div id="race-paused-status" role="status" hidden>已暂停</div>
+  <div class="speedometer" aria-label="模拟车速"><strong id="speed">00</strong><span>KM/H</span><div class="throttle"><i id="power"></i></div><div id="gear">前进</div><div id="gamepad-status" role="status" hidden title="左摇杆转向 · RT/R2 油门 · LT/L2 刹车 · START/Options 暂停或继续"></div><button type="button" id="gamepad-open" hidden aria-haspopup="dialog">手柄检测</button></div>
   <section class="touch" aria-label="触控驾驶">
     <div data-joy-axis="steer" class="joy joy-steer" role="slider" tabindex="0" aria-label="方向摇杆" aria-orientation="horizontal" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" aria-valuetext="归中">
       <span class="joy-decor" aria-hidden="true"><i></i><b class="joy-minus">‹</b><b class="joy-plus">›</b><span class="joy-caption">方向</span></span>
@@ -78,16 +81,16 @@
   <footer><span id="campus-state" role="status">赛道加载中…</span><span class="footer-status-separator"> · </span>仅供模拟 · <a class="geo-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></footer>
   <section class="welcome" id="welcome" aria-label="赛道加载">
     <div class="welcome-card">
-      <div class="overline">天印湖街道赛 · 校园 V22.9</div>
+      <div class="overline">天印湖街道赛 · 校园 V22.10</div>
       <h2>赛道，<br>即将揭晓。</h2>
       <p id="welcome-lead">道路、建筑、周边景色和赛车全部就绪后进入。</p>
       <progress id="load-progress" aria-label="场景准备进度" max="1" value="0"></progress>
       <p id="load-status" role="status">正在读取赛道…</p>
       <p id="network-load-progress" hidden></p>
       <button type="button" id="start" disabled>准备中…</button>
-      <a id="open-lite" href="?v=22.9&amp;lite=1" hidden>先进入轻量 3D</a>
-      <a id="open-full" href="?v=22.9&amp;lite=0" hidden>加载完整 3D</a>
-      <a id="open-compat" href="mobile.html?v=22.9&amp;lite=1&amp;gpu=compat" hidden>试用兼容 3D</a>
+      <a id="open-lite" href="?v=22.10&amp;lite=1" hidden>先进入轻量 3D</a>
+      <a id="open-full" href="?v=22.10&amp;lite=0" hidden>加载完整 3D</a>
+      <a id="open-compat" href="mobile.html?v=22.10&amp;lite=1&amp;gpu=compat" hidden>试用兼容 3D</a>
       <a id="open-device-check" href="check-v21.html?tips=21.1">设备检测</a>
       <details id="boot-details" hidden><summary>加载详情</summary><textarea id="boot-report" aria-label="加载报告" readonly rows="6"></textarea><button id="copy-boot-report" type="button">复制加载报告</button><span id="copy-boot-status" role="status"></span></details>
       <small id="welcome-note">网速较慢时可选轻量 3D，赛车和计时照常。</small>
@@ -107,7 +110,7 @@
         <button type="button" id="replay-intro">重播无声介绍</button>
         <a href="campus.html">查看赛道景观和校园近景</a>
         <div id="quality-upgrade-card" class="choice-quality" hidden>
-          <a id="quality-upgrade-choice" class="quality-upgrade" aria-describedby="quality-upgrade-hint" href="?v=22.9&amp;lite=0">切换完整版</a>
+          <a id="quality-upgrade-choice" class="quality-upgrade" aria-describedby="quality-upgrade-hint" href="?v=22.10&amp;lite=0">切换完整版</a>
           <span id="quality-upgrade-hint">需要重新加载场景</span>
         </div>
       </div>
@@ -121,7 +124,7 @@
     </div>
     <button type="button" id="switch-experience">自由浏览校园</button>
     <button type="button" id="restart-broadcast">重看介绍</button>
-    <a id="quality-upgrade-browse" class="quality-upgrade" href="?v=22.9&amp;lite=0" title="需要重新加载场景" aria-label="切换完整版，需要重新加载场景" hidden>切换完整版</a>
+    <a id="quality-upgrade-browse" class="quality-upgrade" href="?v=22.10&amp;lite=0" title="需要重新加载场景" aria-label="切换完整版，需要重新加载场景" hidden>切换完整版</a>
     <p id="browse-hints">拖动查看校园 · 双指或滚轮缩放</p>
   </section>
   <dialog id="gamepad-check" aria-labelledby="gamepad-title">
@@ -139,6 +142,6 @@
   </dialog>
   <noscript><p class="notice">请开启 JavaScript 后运行驾驶模拟。</p></noscript>
 </main>
-<script type="module" src="app-campus-v229.mjs"></script>
+<script type="module" src="app-campus-v2210.mjs"></script>
 </body>
 </html>

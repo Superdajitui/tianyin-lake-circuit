@@ -1,0 +1,138 @@
+/* Keep the course view clear: one timing/map group and one small disclosure.
+   The existing steering and pedal boxes, safe areas and motion remain untouched. */
+#app{
+ --race-left:max(12px,calc(env(safe-area-inset-left) + 7px));
+ --race-right:max(12px,calc(env(safe-area-inset-right) + 7px));
+ --race-top:max(91px,calc(env(safe-area-inset-top) + 78px));
+}
+.race-instruments{display:none}
+body[data-phase=drive] .race-instruments{
+ position:absolute;z-index:3;top:var(--race-top);left:var(--race-left);
+ display:grid;grid-template-columns:minmax(0,1fr) clamp(108px,14vw,150px);
+ align-items:start;gap:7px;width:min(455px,calc(100% - var(--race-left) - var(--race-right)));
+ pointer-events:none;user-select:none;
+}
+#app .race-instruments .telemetry{
+ position:static;inset:auto;width:auto;min-width:0;
+ display:grid;grid-template-columns:minmax(0,.64fr) repeat(2,minmax(0,1fr));gap:4px;
+}
+#app .race-instruments .metric{min-width:0;padding:5px 7px;gap:2px;border-radius:7px}
+#app .race-instruments .metric strong{font-size:clamp(13px,2.15vw,19px);letter-spacing:0;white-space:nowrap}
+#app .race-instruments .metric span{font-size:clamp(8px,1.4vw,10px);letter-spacing:.035em}
+#app .race-instruments .best{display:grid}
+#app .race-instruments .split-strip{gap:3px}
+#app .race-instruments .split{min-width:0;gap:2px 3px;padding:4px 4px;font-size:clamp(8px,1.25vw,11px)}
+#app .race-instruments .split strong{white-space:nowrap;letter-spacing:-.04em}
+#app .race-instruments .split i{height:2px}
+body[data-phase=drive] #app .race-instruments .mini{
+ position:static;inset:auto;align-self:start;width:100%;min-width:0;
+ padding:5px 6px;border-radius:8px;pointer-events:none;
+}
+#app .race-instruments .mini-head{display:flex;gap:3px;white-space:nowrap}
+#app .race-instruments .mini-head span,#app .race-instruments .mini-head b{font-size:9px;letter-spacing:.035em}
+body[data-phase=drive] #app .race-instruments .mini canvas{display:block;width:100%;height:auto;margin:2px 0 0}
+#app .race-instruments .mini .sectors{display:none}
+body[data-phase=drive] #app>.site-head{z-index:8}
+.race-actions{
+ position:relative;display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none;pointer-events:auto;
+}
+#app .race-actions :is(button,button *){
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+#app .race-actions :is(#reset,#race-more),.race-options button{
+ min-height:44px;min-width:44px;padding:0 9px;border:1px solid #87a19e8c;
+ border-radius:8px;background:#091b24ed;color:#e5f5ee;font:700 12px/1.25 system-ui,sans-serif;white-space:nowrap;
+}
+#app .race-actions #reset{border-color:#b6d68c;color:#e7f6cf;background:#19332fe6}
+#race-more span{margin-left:3px;color:#a0bfb4}
+#app #race-more[aria-expanded=true]{border-color:#c3e4a1;background:#233d38}
+.race-options{
+ position:absolute;right:0;top:calc(100% + 8px);z-index:9;box-sizing:border-box;
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:min(174px,calc(100vw - 28px));
+ padding:6px;border:1px solid #71938f;border-radius:10px;background:#0e2330f5;
+ box-shadow:0 9px 20px #00182191;pointer-events:auto;
+}
+.race-options .race-camera{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.race-options button{width:100%;min-width:0;padding:0 3px}
+.race-options .mode[aria-pressed=true]{border-color:#b6d68c;color:#e6f8cb;background:#203b35}
+.race-options #drive-replay{grid-column:1/-1}
+.race-keyhint{grid-column:1/-1;color:#a9bdc6;font-size:10px;text-align:center;white-space:nowrap}
+#app :is(.race-actions,.race-options)[hidden]{display:none!important}
+body[data-phase=drive] #app>footer :is(#campus-state,.footer-status-separator){display:none}
+body[data-phase=drive] .speedometer{padding:7px 9px;right:var(--race-right);bottom:24px;min-width:86px;border-radius:9px}
+body[data-phase=drive] .speedometer strong{font-size:clamp(29px,6.5vw,51px);letter-spacing:-.06em}
+body[data-phase=drive] .speedometer #gear{font-size:10px}
+body[data-phase=drive] .speedometer .throttle{margin:4px 0}
+body[data-phase=drive] #gamepad-open{min-height:44px;min-width:44px}
+@media(any-pointer:coarse),(max-width:700px){
+ #app{
+  --race-left:var(--edge-l,10px);--race-right:var(--edge-r,10px);
+  --race-top:max(65px,calc(env(safe-area-inset-top) + 58px));
+ }
+ body[data-phase=drive] .race-instruments{width:min(455px,calc(100% - var(--race-left) - var(--race-right)));grid-template-columns:minmax(0,1fr) clamp(82px,29vw,115px);gap:6px}
+ body[data-phase=drive] .speedometer{right:var(--race-right);bottom:calc(var(--pedal-base) + var(--pedal-length) + 8px);min-width:max(64px,var(--joy-vertical))}
+ .race-keyhint{display:none}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #app .race-options{top:calc(100% + 106px)}
+}
+@media(max-width:365px){
+ #app .race-instruments .metric{padding-inline:4px}
+ #app .race-instruments .metric strong{font-size:12px}
+ #app .race-instruments .metric span{font-size:8px}
+ #app .race-instruments .mini-head span,#app .race-instruments .mini-head b{font-size:8px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #app{--race-top:max(56px,calc(env(safe-area-inset-top) + 50px))}
+ body[data-phase=drive] .race-instruments{
+  width:min(calc(100% - var(--race-left) - var(--race-right)),clamp(264px,49vw,370px));grid-template-columns:minmax(0,1fr) clamp(70px,14vw,100px);gap:5px;
+ }
+ #app .race-instruments .metric strong{font-size:13px}
+ #app .race-instruments .split{font-size:9px;gap:1px 2px;padding:3px 3px}
+ body[data-phase=drive] .speedometer{
+  right:calc(var(--race-right) + var(--joy-vertical) + 8px);bottom:var(--pedal-base);min-width:70px;
+ }
+ body[data-phase=drive] .speedometer strong{font-size:31px}
+}
+@media(max-height:395px) and (orientation:landscape){
+ #app .race-options{right:calc(var(--joy-vertical) + 5px);width:160px}
+}
+@media(max-width:365px) and (orientation:portrait){
+ #app .race-instruments .telemetry{grid-template-columns:minmax(0,.7fr) minmax(0,1fr)}
+ #app .race-instruments .metric strong{font-size:14px}
+ #app .race-instruments .split-strip{grid-row:2}
+ #app .race-instruments .best{
+  grid-column:1/-1;grid-row:3;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:8px;
+  min-height:22px;padding:2px 6px;
+ }
+ #app .race-instruments .best span{font-size:9px;white-space:nowrap}
+ #app .race-instruments .best strong{justify-self:end;font-size:12px}
+}
+/* Compact portrait: steer clear of the right pedal and its speed display.
+   On unusually short mobile windows, allow the disclosure itself to scroll. */
+@media(max-height:510px) and (orientation:portrait){
+ #app .race-options{right:calc(var(--joy-vertical,64px) + 14px)}
+}
+@media(max-height:449px) and (orientation:portrait){
+ #app .race-options{top:calc(100% + 65px);max-height:calc(100dvh - var(--pedal-base,24px) - var(--pedal-height,110px) - 126px);overflow:auto;overscroll-behavior:contain}
+}
+
+/* Rotate with the actual viewport; keep the central track view clear on phones. */
+@media (orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-height:500px){
+ #app{
+  --race-left:max(12px,calc(env(safe-area-inset-left) + 8px));
+  --race-right:max(12px,calc(env(safe-area-inset-right) + 8px));
+  --race-top:max(58px,calc(env(safe-area-inset-top) + 54px));
+ }
+ body[data-phase=drive] #app>.site-head{
+  padding:max(8px,calc(env(safe-area-inset-top) + 4px)) var(--race-right) 0 var(--race-left);
+ }
+ body[data-phase=drive] .race-instruments{
+  width:min(calc(100% - var(--race-left) - var(--race-right)),clamp(300px,51vw,420px));
+  grid-template-columns:minmax(0,1fr) clamp(78px,13vw,120px);gap:6px;
+ }
+ #app .race-instruments .metric{padding-inline:5px}
+ #app .race-instruments .metric strong{font-size:clamp(11px,2vw,13px)}
+ #app .race-instruments .metric.time{font-variant-numeric:tabular-nums}
+ body[data-phase=drive] #app>.notice{top:calc(var(--race-top) + 107px)}
+}

@@ -68,7 +68,7 @@ import {prepareCampusCutV2210,applyCampusCutV2210} from './campus-cut-v2210.mjs'
 import {applyInteriorPriorityV2210} from './interior-priority-v2210.mjs';
 import {prepareNorthPlazaV219,applyNorthPlazaV219} from './north-plaza-v219.mjs';
 
-import {orbit,orbitZoom,orbitMove,orbitHome,activateOrbit,setOrbitViewport,browseCameraDistance} from './modes-campus-v227.mjs';
+import {orbit,orbitZoom,orbitMove,orbitRegion,activateOrbit,setOrbitViewport,browseCameraDistance} from './modes-campus-v227.mjs';
 import {createDrive} from './drive.mjs?v=19';
 import {raceFrameSeconds,SPEEDOMETER_MAX,followCamera} from './drive-timing-v15.mjs?v=15';
 const $=id=>document.getElementById(id);
@@ -336,7 +336,7 @@ function changePhase(next){
 }
 
 $('choose-drive').addEventListener('click',()=>changePhase('drive'));
-$('choose-browse').addEventListener('click',()=>{orbitHome();changePhase('browse')});
+$('choose-browse').addEventListener('click',()=>{orbitRegion();changePhase('browse')});
 
 
 
@@ -391,7 +391,38 @@ function prepare3D(){
      // Align local ENU origin with the existing orbit controls' campus hull.
      scene.position.set(49,0,265);
      scene.name='NJIT_Hongjing_1';
-     scene.traverse(o=>{if(o.isMesh)o.material.side=T.DoubleSide;});
+     // Draw coplanar cartographic surfaces in order, avoiding precision
+     // artifacts on shallow camera angles and 16-bit mobile depth buffers.
+     const layers=['Surroundings','Lawn','Bank','Tianyin','Reserve','Shade',
+       'Apron','Kerb','Walk','Road','Athletics','Infield','Pitch','Court','CourtBlue','SportLines'];
+     const shade=new T.MeshBasicMaterial({color:0x53624b,side:T.DoubleSide});
+     for(const o of [...scene.children]){
+       if(!o.isMesh)continue;
+       const kind=o.name.split('_')[0], index=layers.indexOf(kind);
+       o.material.side=T.DoubleSide;
+       if(index>=0){
+         o.renderOrder=index-30;
+         o.material.depthWrite=false;
+       }
+       if(kind==='Glass'){
+         // GEOS exterior rings run clockwise. Move the glazing from the
+         // inner face of each wall to the matching outer face.
+         const {position,normal}=o.geometry.attributes;
+         for(let i=0;i<position.count;i++){
+           position.setX(i,position.getX(i)-normal.getX(i)*.16);
+           position.setZ(i,position.getZ(i)-normal.getZ(i)*.16);
+         }
+         position.needsUpdate=true;
+       }
+       if(['Stone','Brick','Silver','Slate','Blue'].includes(kind)){
+         const shadow=new T.Mesh(o.geometry,shade);
+         shadow.matrixAutoUpdate=false;
+         shadow.matrix.set(1,-.68,0,0, 0,0,0,.28, 0,.54,1,0, 0,0,0,1);
+         shadow.renderOrder=-1;
+         shadow.frustumCulled=false;
+         scene.add(shadow);
+       }
+     }
      return scene;
    },
    '校园建筑与基础地形':()=>liteMode?loadLiteCampus(new L.GLTFLoader()):loadCampus(new L.GLTFLoader()),
@@ -667,6 +698,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
  try{
   await applyHallShellV2216(T,scenes,{...trackLayers,v19:v19Detail.group},liteMode);
  }catch(error){document.body.dataset.hallShell='baseline';console.warn('Optional sports hall repair skipped:',error.message);}
+ atmosphere.ground.renderOrder=-100;
  const campus=assets['独立校园模型'];
  const racing=new T.Group();
  racing.name='Circuit';
@@ -759,6 +791,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb * (1.+.10*broad),vec3(.238,.371,.415),.37*
  if(!liteMode)document.body.dataset.region='v11';
  document.body.dataset.car='formula-v11';
  campusLive(liteMode?'v21-lite':'v21');
+ $('campus-state').textContent='校园 V23 · 南京工程学院江宁校区';
  document.body.dataset.coloredSurroundings='pending';
  setTimeout(async()=>{
   try {

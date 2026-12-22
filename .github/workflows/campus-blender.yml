@@ -1,0 +1,23 @@
+name: Campus Blender
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/campus-v23]
+    paths: ['source/campus23.py', 'assets/campus23.json']
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender
+      - run: blender -b -t 2 --factory-startup --python-exit-code 1 -P source/campus23.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: njit-campus
+          path: |
+            campus23.blend
+            campus23.glb
+          if-no-files-found: error

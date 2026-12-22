@@ -5,15 +5,15 @@ on:
     branches: [codex/campus-v23]
     paths: ['source/campus23.py', 'assets/campus23.json']
 permissions:
-  contents: read
+  contents: write
 jobs:
   model:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y blender
-      - run: blender -b -t 2 --factory-startup --python-exit-code 1 -P source/campus23.py
+      - run: pip install bpy==4.3.0 shapely==2.1.2 "numpy<2"
+      - run: python3 source/campus23.py
       - uses: actions/upload-artifact@v4
         with:
           name: njit-campus
@@ -21,3 +21,13 @@ jobs:
             campus23.blend
             campus23.glb
           if-no-files-found: error
+      - if: github.ref == 'refs/heads/codex/campus-v23'
+        run: |
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cp campus23.glb assets/
+          git add assets/campus23.glb
+          git diff --cached --quiet && exit 0
+          git commit -m 'Export standalone NJIT campus from Blender'
+          git pull --rebase
+          git push

@@ -93,10 +93,11 @@ def courts(pic):
                                 bar(cx,yy-side*1.46,z+2.95,1.83,.11,1.08,'porcelain')
                                 bar(cx,yy-side*1.73,z+3.05,.5,.52,.1,'red')
 
-def vegetation(pic,shade):
+def vegetation(pic,shade,clearance=None):
     rng=random.Random(24)
     taken=union_all([*sites,lake,street.buffer(.85),*fields.values(),*[g for k,g in sports.values()],piazza])
     available=boundary.buffer(-2).difference(taken.buffer(2.3))
+    if clearance is not None:available=available.difference(clearance)
     prepare(available)
     prepare(forest)
     bank=lake.buffer(17)
@@ -171,7 +172,7 @@ def vegetation(pic,shade):
             plant(x,y,rng.uniform(2.45,4.88))
     return len(trees)
 
-def bake():
+def bake(district=None):
     pic=Image.new('RGB',(D,D),'#7e9281')
     fill(pic,boundary,'#85a15d')
     fill(pic,forest,'#517348')
@@ -201,7 +202,12 @@ def bake():
         for route in lines:
             for ls in getattr(route,'geoms',[route]):
                 if ls.geom_type!='LineString':continue
-                line(draw,ls.coords,'#c5bcab' if width<5 else '#60676a',width)
+                if district and width<5 and ls.intersects(district.submerged):
+                    clipped=ls.difference(district.submerged)
+                    for segment in getattr(clipped,'geoms',[clipped]):
+                        if not segment.is_empty and segment.length>.2:line(draw,segment.coords,'#c5bcab',width)
+                else:
+                    line(draw,ls.coords,'#c5bcab' if width<5 else '#60676a',width)
     # Public road junctions are continuous, with occasional marked crossings.
     for x,y in [(-14,253),(294,174),(187,-14),(-232,-100),(-327,155)]:
         q=min((l for w,lines in roads.items() if w>=5.5 for l in lines),key=lambda l:l.distance(Point(x,y)))
@@ -227,7 +233,7 @@ def bake():
         x,y=route.interpolate(i).coords[0]
         bar(x,y,-2.1,.46,.46,1.63,'concrete')
     # Human-scale twin-arm lamps at intervals on the lake promenade.
-    for m in range(45,int(causeway.length)-25,27):
+    for m in ([] if district else range(45,int(causeway.length)-25,27)):
         x,y=causeway.interpolate(m).coords[0]
         u,v=causeway.interpolate(m-1).coords[0]
         a,b=x-u,y-v
@@ -246,7 +252,8 @@ def bake():
     tone=219+gaussian_filter(noise,1.5)*18+gaussian_filter(noise,5)*45+np.clip((dy-dx)*122,-36,26)
     mod=Image.fromarray(np.clip(tone,142,251).astype('uint8')).resize(pic.size,Image.Resampling.BICUBIC)
     shade=Image.new('L',pic.size,0)
-    count=vegetation(pic,shade)
+    if district:district.pave(pic,shade)
+    count=vegetation(pic,shade,district.clearance if district else None)
     # Draw roof and wall silhouettes to a single mask, so overlaps never darken twice.
     silhouettes=Image.new('L',pic.size,0)
     draw=ImageDraw.Draw(silhouettes)

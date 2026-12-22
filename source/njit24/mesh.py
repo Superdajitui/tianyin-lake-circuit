@@ -136,9 +136,9 @@ def facades():
         save_image(name,pic)
 
 
-def export(path):
+def export(path, generator='NJIT campus 24'):
     binary = bytearray()
-    doc = dict(asset=dict(version='2.0', generator='NJIT campus 24'), scene=0,
+    doc = dict(asset=dict(version='2.0', generator=generator), scene=0,
                scenes=[dict(nodes=[])],nodes=[],meshes=[],bufferViews=[],accessors=[],
                materials=[],images=[],textures=[],samplers=[dict(wrapS=10497,wrapT=10497,
                magFilter=9729,minFilter=9987)])
@@ -166,6 +166,7 @@ def export(path):
         ix=np.array(fs,dtype=np.uint32)
         tc=np.array(uv,dtype='f') if uv else None
         meshes.append((mat,p,tc,ix,None))
+    shared_textures={}
     total=0
     for mat,p,uv,ix,normals in meshes:
         if not len(ix):
@@ -190,9 +191,10 @@ def export(path):
         pbr=dict(metallicFactor=0,roughnessFactor=.85)
         if mat in images:
             mime,b=images[mat]
-            im=add('images',dict(bufferView=view(b),mimeType=mime,name=mat))
-            tex=add('textures',dict(source=im,sampler=0))
-            pbr['baseColorTexture']=dict(index=tex)
+            if b not in shared_textures:
+                im=add('images',dict(bufferView=view(b),mimeType=mime,name=mat))
+                shared_textures[b]=add('textures',dict(source=im,sampler=0))
+            pbr['baseColorTexture']=dict(index=shared_textures[b])
         else:
             pbr['baseColorFactor']=[round((c/255)**2.2,5) for c in bytes.fromhex(palette[mat])]+[1]
         m=add('materials',dict(name=mat,doubleSided=True,pbrMetallicRoughness=pbr))

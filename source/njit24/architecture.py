@@ -171,7 +171,7 @@ def generic(i,t,g):
     footprint(g,height)
     record(i,floors,height+(2.26 if dorm else .62))
 
-def library():
+def library(detail=False):
     # OSM 432338084, building axis -33.25 degrees. The long south-west
     # projection is the approach to the elevated front door, not a tower.
     ang=-33.25
@@ -201,6 +201,7 @@ def library():
     # Recessed red end panels and framed lanterns, from the university photos.
     for sx in (-1,1):
         for sy in (-1,1):
+            if detail:continue
             x,y=sx*39,sy*34
             beam(x,sy*47.0,z+14.8,14,2.8,7.45,'brick')
             beam(sx*52.65,y,z+6,1.6,9,15.78,'brick')
@@ -261,7 +262,7 @@ def library():
     sites.append(rect(-1,-63,23,32))
     record('library',5,30.21)
 
-def academic():
+def academic(detail=False):
     # Paired four-storey red stair towers and two courts. Retire the original
     # OSM component rectangles where a single elevated link spans the lawns.
     for s in [-1,1]:
@@ -295,6 +296,7 @@ def academic():
                     bar(x,y,z-1,1.0,1.0,5.11,'concrete')
                 footprint(bridge,8.28)
     record('teaching wings',4,18.76)
+    if detail:return
     # Concave frontage on Xuehai Bay with the tall central void and glazed loft.
     z=ground(-15.5,176)
     g=polys[1001912173].simplify(.42)
@@ -352,7 +354,7 @@ def academic():
             bar(-15.5+s*(12+k*10),136.6-k*2.47,z+3.55,.88,.88,.65,'porcelain')
     record('bay facade',3,20.2)
 
-def stadium():
+def stadium(detail=False):
     x,y=polys[587857401].centroid.coords[0]
     z=ground(x,y)
     # West stand, raised east-facing tiers with six stairs and alternating seats.
@@ -364,7 +366,7 @@ def stadium():
             length=width/8-1
             color='trackblue' if n in (3,4) or j<3 else 'amber' if n in (2,5) else 'red'
             bar(left+.08,y+width*((n+.5)/8-.5),z+.6+j*.51,.64,length,.28,color)
-    for j in range(-5,6):
+    for j in ([] if detail else range(-5,6)):
         yy=y+j*6.2
         bar(x-71,yy,z-1,.49,.48,14.82,'steel')
         for side in [-1,1]:
@@ -433,16 +435,21 @@ def stadium():
                 for j in range(-2,3):
                     bar(xx+j*.94,yy-s*.23,h+19.32,.77,.17,1.38,'limestone')
 
-def build():
+def build(custom_sites=None,landmarks=None):
     facades()
-    library()
-    academic()
-    stadium()
+    if landmarks:
+        landmarks.base_groups(library,academic,stadium)
+    else:
+        library()
+        academic()
+        stadium()
     # OSM contains separate relations for individual blocks, roofs and stairs.
     # Reserve custom sites first and clip duplicate outlines before extruding.
     handled={432338084,432338094,1001912173,1001912160,1001912161,1001912162,
             1001912203,1001912204,1001912205,1001912210,1001927691,
             *range(1001912174,1001912185),*range(1001912226,1001912238)}
+    if custom_sites:
+        handled.update(custom_sites())
     reserved=union_all(sites)
     for i,(t,g) in sorted(buildings.items(),key=lambda row:-row[1][1].area):
         if i in handled or g.area<90:continue

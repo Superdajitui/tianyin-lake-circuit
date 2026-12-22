@@ -1,12 +1,12 @@
-# 天印湖街道赛 · 校园 V24
+# 天印湖街道赛 · 校园 V25
 
-[在线试玩 V24](https://superdajitui.github.io/tianyin-lake-circuit/?v=24) · 南京工程学院江宁校区，弘景大道 1 号。
+[在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/?v=25) · [学海湾倒影](https://superdajitui.github.io/tianyin-lake-circuit/?v=25&spot=bay) · [萃园广场](https://superdajitui.github.io/tianyin-lake-circuit/?v=25&spot=plaza) · [2 号门](https://superdajitui.github.io/tianyin-lake-circuit/?v=25&spot=gate2)
 
-加载完成后直接选择自由浏览或赛车。浏览从北向上的全校俯瞰开始，点「回到校园」进入斜视。赛车沿用 V22.16 独立场景、坡度与碰撞数据，点「更多」再选「自由浏览」返回。旧版自动介绍已停用。
+加载后选择「自由浏览校园」，打开「校园地标」可从 28 个视角查看南京工程学院江宁校区。鼠标拖动可旋转，滚轮可缩放。触屏支持单指旋转和双指移动、缩放。
 
-- 在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地试玩](http://127.0.0.1:8000/)。
-- 自由浏览时选择「校园地标」可直接查看图书馆、学海湾、教学楼、体育场、体育馆、两处宿舍区与天印湖。建筑外观和层数来源、模型重建方法及验证说明见 [V24 建模记录](source/njit24/README.md)。
-- V24 将旧版高程网格与新版校界配准，铺装、场线和投影合并到一张地表。浏览资源位于 `assets/campus-v24/`。Blender 工作流产物包括可编辑的 `NJIT-24.blend` 和独立 `campus24.glb`。
+- V25 重建萃园生活区、学海苑及学海湾，细化图书馆、体育中心、设计楼和湖堤，并加入 1 至 5 号门、围墙与约 5.12 公里的环校道路。浏览模型去除了人车。模型来源、推定范围与 Blender 工程还原方法见 [V25 建模记录](source/njit25/README.md)。
+- 选择「驶上赛道」进入独立的驾驶场景。赛道、赛车、计时与碰撞保持原有设置。点「更多」中的「自由浏览」可返回校园。
+- 在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地试玩](http://127.0.0.1:8000/)。加载失败可重试，也可打开[设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=25)检查 WebGL 2 和本站资源。
 - `assets/campus23.json` 为 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 的派生数据，按 ODbL 1.0 提供。校界来自 [way 467542562](https://www.openstreetmap.org/way/467542562)。局部原点 118.877°E、31.9248°N，坐标为向东、向北的米数。
 - 对照用户提供的卫星截图和 Esri World Imagery 核对布局。东湖岸线为近似轮廓，楼高、立面、植被和球场细节含模拟成分。校园高程只用于模拟，未做实地测绘。仓库不含卫星底图。
 
@@ -30,12 +30,10 @@
 
 ## V21 更新
 
-[赛道和校园近景](https://superdajitui.github.io/tianyin-lake-circuit/campus.html)
-
 - 完整场景和赛车全部加载后才播放 22 秒无声赛道介绍，再选「自由浏览校园」或「驶上赛道」；可以跳过或重播。浏览页可一键查看校外白模。
 - 保留 3.61 km 闭环线路、原围栏和驾驶计时，取消连续边线，按 GLB 车身和四轮轮廓与围栏内缘碰撞；起终点标记保留。
 - 手机和平板分层放置方向键、脚踏、模式切换与复位，按住脚踏时禁用网页文字选择。
-- 用 Blender 重整赛道路面、图书馆西南环岛与林冠，按标注重做两处坡段。首帧准备完成前锁定驾驶和浏览入口。资源缺失时可重试；`?lite=1` 提供完整预载的轻量 3D 版本。
+- 用 Blender 重整赛道路面、图书馆西南环岛与林冠，按标注重做两处坡段。首帧准备完成前锁定驾驶和浏览入口。资源缺失时可重试。
 - 校园道路与周边白模仅用于模拟；部分楼高和道路尺寸为估计。未发布原卫星照片或原地图快照。
 
 - 赛车采用木瓜橙与碳黑涂装，纵向加减速由 [Cannon-es 0.20.0](https://github.com/pmndrs/cannon-es/releases/tag/v0.20.0) 固定步长刚体求解，按车重、轮端功率、轮胎抓地、风阻、下压力和坡道计算。贴墙检测仍按赛车轮廓。图书馆环岛按标注换成独立的约 90° 右转、圆岛下半圈和右上方出口；需要提前制动。
@@ -48,12 +46,12 @@
 - 原创 V6 混动风格引擎音按转速、油门和换挡变化，弱化高频哨声，不使用转播音轨。声学方向参考 [2026 动力单元介绍](https://www.formula1.com/en/latest/article/2026-regulations-explained-all-you-need-to-know-about-f1s-new-power-units.14jfv7a36905uDJDdNyfQd.html) 和 [诺里斯圣保罗官方车载](https://www.formula1.com/en/video/onboard-norris-2026-pirelli-pole-position-award-lap-at-the-sao-paulo-grand-prix.1881240013983963969)。
 
 - 对照卫星图与 OpenStreetMap 重建润园运动区（14 个篮球场、12 个排球场、3 个网球场）和门诊部轮廓，补步道与林带；保持原赛道几何和碰撞边界。
-- 首次加载时并行准备赛道与 3D 场景；基础校园与绿化只下载当前可见几何，旧版覆盖节点保留为隐藏锚点。完整、轻量 3D 都仍要求各自的全部场景和首帧通过检查后才能进入。
+- 首次加载时并行准备赛道与 3D 场景；基础校园与绿化只下载当前可见几何，旧版覆盖节点保留为隐藏锚点。
 
-- 3D 场景分块用版本化传输包、校验和、局部重试，并保留独立的旧分块作为备用；浏览器原生 gzip 解码失败时使用 JavaScript 解码。慢网或省流量时会优先完成轻量 3D；加载页始终可切换，`?lite=0` 强制完整 3D、`?lite=1` 强制轻量 3D，仍没有平面驾驶。维护时可用 `python source/reframe-3d-v20.py` 从已有 GLB 分块重建传输包。
+- 3D 场景分块用版本化传输包、校验和、局部重试，并保留独立的旧分块作为备用；浏览器原生 gzip 解码失败时使用 JavaScript 解码。维护时可用 `python source/reframe-3d-v20.py` 从已有 GLB 分块重建传输包。
 
 - V21 启动兼容：不要求浏览器支持导入映射，兼容旧的 JavaScript 接口。优先原生网格解码；WebAssembly 不可用时由 [Meshoptimizer MIT 参考解码器 v1.0](https://github.com/zeux/meshoptimizer/blob/v1.0/js/meshopt_decoder_reference.js) 接替。已校验和成功解包的资源会保存在浏览器缓存（支持时），下次重开优先复用。
-- [兼容 3D 入口](https://superdajitui.github.io/tianyin-lake-circuit/mobile.html?v=21&lite=1&gpu=compat) 使用保守的 WebGL 2 设置。设备检测只读本站资源，不会自动上传结果。若浏览器完全不提供 WebGL 2，轻量和完整 3D 都无法运行。
+
 
 ## 数据与许可
 
@@ -64,4 +62,4 @@
 - 预览渲染的 CC0 材质来自 [Poly Haven](https://polyhaven.com/) 和 [ambientCG](https://ambientcg.com/)。Three.js、Cannon-es 和附带第三方解码器的许可证随库保留。网格以 [meshoptimizer](https://github.com/zeux/meshoptimizer) 压缩。
 
 
-进入网页后，左下角会提示视觉场景加载进度；下载期间可先开车。
+

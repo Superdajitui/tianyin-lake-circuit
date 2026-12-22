@@ -69,8 +69,8 @@ function describe(entry){
  const counts=entry.expected&&entry.received!==undefined?'，已收 '+entry.received+'/'+entry.expected+' B':'';
  return entry.path+'（'+where+tries+'，'+(entry.failure||phaseLabel[entry.phase]||entry.phase)+counts+'）';
 }
-export function startupReport(message,{lite=false,compatible=false,lastStage=''}={}){
- const lines=['天印湖 V21.4 · '+(lite?'轻量':'完整')+' 3D'+(compatible?' · 兼容渲染':''),message,'已等待 '+seconds(startedAt)+' 秒'];
+export function startupReport(message,{lastStage=''}={}){
+ const lines=['天印湖 V25 · 3D',message,'已等待 '+seconds(startedAt)+' 秒'];
  if(lastStage)lines.push('最后完成或进入：'+lastStage);
  const activity=startupProgress();
  lines.push('本次收到或读取的不重复数据 '+activity.bytes+' B · 已校验下载 '+activity.verified+' 块 · 已校验缓存复用 '+activity.cached+' 块');

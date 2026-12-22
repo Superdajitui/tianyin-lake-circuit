@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/campus-v23]
-    paths: ['source/campus23.py', 'assets/campus23.json']
+    paths: ['.github/workflows/campus-blender.yml', 'source/campus23.py', 'assets/campus23.json']
 permissions:
   contents: write
 jobs:
@@ -12,6 +12,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - run: pip install bpy==4.3.0 shapely==2.1.2 "numpy<2"
       - run: python3 source/campus23.py
       - uses: actions/upload-artifact@v4

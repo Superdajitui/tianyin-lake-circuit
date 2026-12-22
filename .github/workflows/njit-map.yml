@@ -1,0 +1,32 @@
+name: Refresh NJIT map
+on:
+  push:
+    branches: [codex/campus-v23]
+    paths: ['.github/workflows/njit-map.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fL --retry 2 --max-time 60 -A 'NJITCampus/1.0 (https://github.com/Superdajitui/tianyin-lake-circuit)' 'https://api.openstreetmap.org/api/0.6/map.json?bbox=118.8676,31.9165,118.8855,31.9350' -o /tmp/map.json
+          python3 - <<'PY'
+          import json,collections
+          data=json.load(open('/tmp/map.json'))['elements']
+          nodes={n['id']:[round((n['lon']-118.877)*94480,2),round((n['lat']-31.9248)*110890,2)] for n in data if n['type']=='node'}
+          out=[]
+          for w in data:
+              if w['type']!='way':continue
+              t={k:v for k,v in w.get('tags',{}).items() if k in 'name building building:levels highway natural water sport leisure landuse amenity surface height width waterway'.split()}
+              if t.keys()-{'name','surface','height','width'}:out.append([w['id'],t,[nodes[i] for i in w['nodes']]])
+          print(len(out),collections.Counter(k for _,t,p in out for k in t))
+          print([t for _,t,p in out if 'university' in t.values()])
+          json.dump({'credit':'© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright','ways':out},open('assets/campus23.json','w'),ensure_ascii=False,separators=(',',':'))
+          PY
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/campus23.json
+          git commit -m 'Extract NJIT ways from OpenStreetMap under ODbL'
+          git push

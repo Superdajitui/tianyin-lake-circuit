@@ -1,4 +1,15 @@
-# 天印湖街道赛 · V21
+# 天印湖街道赛 · 校园 V23
+
+南京工程学院江宁校区，弘景大道 1 号。加载完成后直接选择自由浏览或赛车。浏览从北向上的全校俯瞰开始，点「回到校园」进入斜视。赛车沿用 V22.16 独立场景、坡度与碰撞数据，点「更多」再选「自由浏览」返回。旧版自动介绍已停用。
+
+- 在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地试玩](http://127.0.0.1:8000/)。
+- 浏览模型为 `assets/campus23.glb`。使用 GitHub Actions 的 Campus Blender 工作流构建，产物 njit-campus 包含可编辑的 Blender 文件和 GLB。浏览器另加了楼影、玻璃位置和地表图层顺序修正。
+- `assets/campus23.json` 为 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 的派生数据，按 ODbL 1.0 提供。校界来自 [way 467542562](https://www.openstreetmap.org/way/467542562)。局部原点 118.877°E、31.9248°N，坐标为向东、向北的米数。
+- 对照用户提供的卫星截图和 Esri World Imagery 核对布局。东湖岸线为近似轮廓，楼高、立面、植被和球场细节含模拟成分。校园浏览使用平面地形，未做实地测绘。仓库不含卫星底图。
+
+## 历史版本说明
+
+## 天印湖街道赛 · V21
 [在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/)
 
 南京工程学院江宁校区道路概念。用户提供标注用于选线，未打包卫星截图。比例由图上两处校门控制点粗估，中心线约 3.6 km；道路宽度、建筑高度与地面高差未测绘。仅供虚拟驾驶，不用于施工或赛道认证。

@@ -1,14 +1,15 @@
-# 天印湖街道赛 · 校园 V27
+# 天印湖街道赛 · 校园 V28
 
-[在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/?v=27) · [南馆小桥](https://superdajitui.github.io/tianyin-lake-circuit/?v=27&spot=bridge) · [学海苑连廊](https://superdajitui.github.io/tianyin-lake-circuit/?v=27&spot=skywalk) · [图书馆](https://superdajitui.github.io/tianyin-lake-circuit/?v=27&spot=stacks) · [萃园广场](https://superdajitui.github.io/tianyin-lake-circuit/?v=27&spot=plaza) · [体育公园](https://superdajitui.github.io/tianyin-lake-circuit/?v=27&spot=sportsplan) · [映天路双园](https://superdajitui.github.io/tianyin-lake-circuit/?v=27&spot=causeway)
+[在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/?v=28) · [南馆小桥](https://superdajitui.github.io/tianyin-lake-circuit/?v=28&spot=bridge) · [学海苑连廊](https://superdajitui.github.io/tianyin-lake-circuit/?v=28&spot=skywalk) · [图书馆](https://superdajitui.github.io/tianyin-lake-circuit/?v=28&spot=stacks) · [萃园广场](https://superdajitui.github.io/tianyin-lake-circuit/?v=28&spot=plaza) · [体育公园](https://superdajitui.github.io/tianyin-lake-circuit/?v=28&spot=sportsplan) · [映天路双园](https://superdajitui.github.io/tianyin-lake-circuit/?v=28&spot=causeway)
 
-选择「自由浏览校园」，打开「校园地标」即可在 50 个视角间切换。鼠标左键拖动旋转，右键拖动平移，滚轮缩放。触屏支持单指旋转和双指移动、缩放。
+选择「自由浏览校园」，打开「校园地标」即可在 57 个视角间切换。鼠标左键拖动旋转，右键拖动平移，滚轮缩放。触屏支持单指旋转和双指移动、缩放。
 
+- V28 按环拍重建图书馆西南、东北、西北三处大楼梯和东南临湖入口，修正萃园、润园四座食堂及校门诊部入口，补齐北 12 连廊。文理楼楼梯和地下车道移至北侧，基础实验中心撤去多余台阶，学海苑中轴保留一座悬钟构架。北田径场西看台北端改为下行坡道，清除南馆桥下旧路面，接通 5 号门湖畔路口等处的路面。查看[图书馆西北面](https://superdajitui.github.io/tianyin-lake-circuit/?v=28&spot=libnw) · [体质监测中心](https://superdajitui.github.io/tianyin-lake-circuit/?v=28&spot=monitor) · [5 号门湖畔路口](https://superdajitui.github.io/tianyin-lake-circuit/?v=28&spot=eastroads) · [建模记录和工程还原方法](source/njit28/README.md)。
 - V27 依据实拍和上北下南的卫星截图细化教学区、图书馆、文理楼、设计楼、实验中心、行政楼、宿舍与商街，重建南馆小桥、门诊部台地和西看台北侧广场。体育中心主馆按最新底图斜向布置，大台阶朝南侧广场，具体朝向为西南。模型保留 1 至 5 号门及外围路。地形高差、遮挡处和建筑尺寸按照片估算。[地形检查和 Blender 工程还原方法](source/njit27/README.md)。
 - V26 把映天路西侧阶梯园和东侧林园移到南段，清除重复园路及水上栈道。体育中心入口大台阶朝南。弧形挑棚和上坡通道位于北田径场的西看台。可直达[映天路南段双园](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=causeway) · [体育中心南入口](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=arena) · [西看台背坡](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=backstand) · [看台座席](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=stands)。建模说明和文件还原方法见 [V26 建模记录](source/njit26/README.md)。
 - V25 重建萃园生活区、学海苑及学海湾，细化图书馆、体育中心、设计楼和湖堤，并加入 1 至 5 号门、围墙与约 5.12 公里的环校道路。浏览模型去除了人车。模型来源、推定范围与 Blender 工程还原方法见 [V25 建模记录](source/njit25/README.md)。
 - 选择「驶上赛道」进入独立的驾驶场景。赛道、赛车、计时与碰撞保持原有设置。点「更多」中的「自由浏览」可返回校园。
-- 在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地试玩](http://127.0.0.1:8000/)。加载失败可重试，也可打开[设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=27)检查 WebGL 2 和本站资源。
+- 在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地试玩](http://127.0.0.1:8000/)。加载失败可重试，也可打开[设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=28)检查 WebGL 2 和本站资源。
 - `assets/campus23.json` 为 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 的派生数据，按 ODbL 1.0 提供。校界来自 [way 467542562](https://www.openstreetmap.org/way/467542562)。局部原点 118.877°E、31.9248°N，坐标为向东、向北的米数。
 - 对照用户提供的卫星截图和 Esri World Imagery 核对布局。东湖岸线为近似轮廓，楼高、立面、植被和球场细节含模拟成分。校园高程只用于模拟，未做实地测绘。仓库不含卫星底图。
 

@@ -1,12 +1,13 @@
-# 天印湖街道赛 · 校园 V25
+# 天印湖街道赛 · 校园 V26
 
-[在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/?v=25) · [学海湾倒影](https://superdajitui.github.io/tianyin-lake-circuit/?v=25&spot=bay) · [萃园广场](https://superdajitui.github.io/tianyin-lake-circuit/?v=25&spot=plaza) · [2 号门](https://superdajitui.github.io/tianyin-lake-circuit/?v=25&spot=gate2)
+[在线试玩](https://superdajitui.github.io/tianyin-lake-circuit/?v=26) · [学海湾倒影](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=bay) · [萃园广场](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=plaza) · [2 号门](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=gate2)
 
-加载后选择「自由浏览校园」，打开「校园地标」可从 28 个视角查看南京工程学院江宁校区。鼠标拖动可旋转，滚轮可缩放。触屏支持单指旋转和双指移动、缩放。
+加载后选择「自由浏览校园」，打开「校园地标」可从 33 个视角查看南京工程学院江宁校区。鼠标拖动可旋转，滚轮可缩放。触屏支持单指旋转和双指移动、缩放。
 
+- V26 把映天路西侧阶梯园和东侧林园移到南段，清除重复园路及水上栈道。体育中心入口大台阶朝南。弧形挑棚和上坡通道位于北田径场的西看台。可直达[映天路南段双园](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=causeway) · [体育中心南入口](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=arena) · [西看台背坡](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=backstand) · [看台座席](https://superdajitui.github.io/tianyin-lake-circuit/?v=26&spot=stands)。建模说明和文件还原方法见 [V26 建模记录](source/njit26/README.md)。
 - V25 重建萃园生活区、学海苑及学海湾，细化图书馆、体育中心、设计楼和湖堤，并加入 1 至 5 号门、围墙与约 5.12 公里的环校道路。浏览模型去除了人车。模型来源、推定范围与 Blender 工程还原方法见 [V25 建模记录](source/njit25/README.md)。
 - 选择「驶上赛道」进入独立的驾驶场景。赛道、赛车、计时与碰撞保持原有设置。点「更多」中的「自由浏览」可返回校园。
-- 在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地试玩](http://127.0.0.1:8000/)。加载失败可重试，也可打开[设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=25)检查 WebGL 2 和本站资源。
+- 在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地试玩](http://127.0.0.1:8000/)。加载失败可重试，也可打开[设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=26)检查 WebGL 2 和本站资源。
 - `assets/campus23.json` 为 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 的派生数据，按 ODbL 1.0 提供。校界来自 [way 467542562](https://www.openstreetmap.org/way/467542562)。局部原点 118.877°E、31.9248°N，坐标为向东、向北的米数。
 - 对照用户提供的卫星截图和 Esri World Imagery 核对布局。东湖岸线为近似轮廓，楼高、立面、植被和球场细节含模拟成分。校园高程只用于模拟，未做实地测绘。仓库不含卫星底图。
 

@@ -172,7 +172,7 @@ def vegetation(pic,shade,clearance=None):
             plant(x,y,rng.uniform(2.45,4.88))
     return len(trees)
 
-def bake(district=None):
+def bake(district=None,*,include_pier=True):
     pic=Image.new('RGB',(D,D),'#7e9281')
     fill(pic,boundary,'#85a15d')
     fill(pic,forest,'#517348')
@@ -219,19 +219,20 @@ def bake(district=None):
             a,b=x+(y-v)*j*.78,y-(x-u)*j*.78
             line(draw,[(a-1.5*(x-u),b-1.5*(y-v)),(a+1.5*(x-u),b+1.5*(y-v))],'#d5d2bd',.43)
     courts(pic)
-    # The pier and boardwalk are supported above the water, not painted across it.
-    for idx in [468260966,468260967,1005835560,1005835567,1005835568]:
-        from world import ways
-        route=LineString(next(p for i,t,p in ways if i==idx))
-        if idx==468260966:
-            dock=route.buffer(1.65)
-        else:
-            dock=dock.union(route.buffer(1.65))
-    cap(dock,-.06,'timber')
-    wall(dock,-.55,-.06,'basalt')
-    for i in range(0,int(route.length),7):
-        x,y=route.interpolate(i).coords[0]
-        bar(x,y,-2.1,.46,.46,1.63,'concrete')
+    if include_pier:
+        # The pier and boardwalk are supported above the water, not painted across it.
+        for idx in [468260966,468260967,1005835560,1005835567,1005835568]:
+            from world import ways
+            route=LineString(next(p for i,t,p in ways if i==idx))
+            if idx==468260966:
+                dock=route.buffer(1.65)
+            else:
+                dock=dock.union(route.buffer(1.65))
+        cap(dock,-.06,'timber')
+        wall(dock,-.55,-.06,'basalt')
+        for i in range(0,int(route.length),7):
+            x,y=route.interpolate(i).coords[0]
+            bar(x,y,-2.1,.46,.46,1.63,'concrete')
     # Human-scale twin-arm lamps at intervals on the lake promenade.
     for m in ([] if district else range(45,int(causeway.length)-25,27)):
         x,y=causeway.interpolate(m).coords[0]

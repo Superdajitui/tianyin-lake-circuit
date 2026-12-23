@@ -418,6 +418,9 @@ def stadium(detail=False):
         parapet(g,z+h)
         footprint(g,h)
     record('sports hall',None,22.55)
+    field_equipment()
+
+def field_equipment():
     for i,g in fields.items():
         x,y=g.centroid.coords[0]
         for s in [-1,1]:

@@ -70,7 +70,7 @@ function describe(entry){
  return entry.path+'（'+where+tries+'，'+(entry.failure||phaseLabel[entry.phase]||entry.phase)+counts+'）';
 }
 export function startupReport(message,{lastStage=''}={}){
- const lines=['天印湖 V26 · 3D',message,'已等待 '+seconds(startedAt)+' 秒'];
+ const lines=['天印湖 V27 · 3D',message,'已等待 '+seconds(startedAt)+' 秒'];
  if(lastStage)lines.push('最后完成或进入：'+lastStage);
  const activity=startupProgress();
  lines.push('本次收到或读取的不重复数据 '+activity.bytes+' B · 已校验下载 '+activity.verified+' 块 · 已校验缓存复用 '+activity.cached+' 块');

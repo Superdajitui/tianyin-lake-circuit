@@ -6,7 +6,7 @@
 <meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="theme-color" content="#09151c">
 <link rel="icon" href="data:,">
-<title>天印湖街道赛 | 校园 V26</title>
+<title>天印湖街道赛 | 校园 V27</title>
 <script>
 try {
   const address = new URL(location.href);
@@ -43,7 +43,7 @@ try {
   <div class="vignette" aria-hidden="true"></div>
   <div id="speed-wash" aria-hidden="true"></div>
   <header class="site-head">
-    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V26</span><h1>天印湖街道赛</h1></div></div>
+    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V27</span><h1>天印湖街道赛</h1></div></div>
     <div id="race-actions" class="race-actions" aria-label="驾驶操作" hidden>
       <button type="button" id="reset">复位</button>
       <button type="button" id="race-pause" aria-keyshortcuts="P Escape" aria-pressed="false" title="P / Esc · START / Options">暂停</button>
@@ -96,14 +96,14 @@ try {
   <footer><span id="campus-state" role="status">赛道加载中…</span><span class="footer-status-separator"> · </span>仅供模拟 · <a class="geo-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></footer>
   <section class="welcome" id="welcome" aria-label="赛道加载">
     <div class="welcome-card">
-      <div class="overline">天印湖街道赛 · 校园 V26</div>
+      <div class="overline">天印湖街道赛 · 校园 V27</div>
       <h2>赛道，<br>即将揭晓。</h2>
       <p id="welcome-lead">道路、建筑、周边景色和赛车全部就绪后进入。</p>
       <progress id="load-progress" aria-label="场景准备进度" max="1" value="0"></progress>
       <p id="load-status" role="status">正在读取赛道…</p>
       <p id="network-load-progress" hidden></p>
       <button type="button" id="start" disabled>准备中…</button>
-      <a id="open-device-check" href="check-v21.html?v=26">设备检测</a>
+      <a id="open-device-check" href="check-v21.html?v=27">设备检测</a>
       <details id="boot-details" hidden><summary>加载详情</summary><textarea id="boot-report" aria-label="加载报告" readonly rows="6"></textarea><button id="copy-boot-report" type="button">复制加载报告</button><span id="copy-boot-status" role="status"></span></details>
       <small id="welcome-note"></small>
     </div>
@@ -138,6 +138,9 @@ try {
         <option value="dining">萃园一食堂</option>
         <option value="gallery">食堂连廊</option>
         <option value="parcel">快递服务中心</option>
+        <option value="north12">萃园 12 号楼 · 内院</option>
+        <option value="nstreet">至馨苑 · 北侧商街</option>
+        <option value="cuidining">萃园二食堂</option>
       </optgroup>
       <optgroup label="教学与文化">
         <option value="teaching">学海苑 · 中轴台阶</option>
@@ -148,16 +151,26 @@ try {
         <option value="stacks">图书馆正门</option>
         <option value="design">至美苑 · 设计楼</option>
         <option value="art">艺设楼与文理楼</option>
+        <option value="bridge">南馆南侧 · 学海路桥</option>
+        <option value="business">至诚苑 · 经管楼</option>
+        <option value="info">至浩苑 · 信息楼</option>
+        <option value="wenli">至和苑 · 文理楼</option>
+        <option value="westlabs">至行苑 · 工程实践中心</option>
+        <option value="baselab">至真苑 · 基础实验中心</option>
+        <option value="skywalk">学海苑 · 架空连廊</option>
+        <option value="admin">至勤苑 · 行政中心</option>
       </optgroup>
       <optgroup label="体育与湖畔">
         <option value="sportsplan">体育公园 · 北向俯视</option>
         <option value="gym">天健苑 · 体育中心</option>
-        <option value="arena">体育中心 · 南门大台阶</option>
+        <option value="arena">体育中心 · 南侧大台阶</option>
+        <option value="annex">体育中心 · 副馆连廊</option>
         <option value="trackside">跑道望体育中心</option>
         <option value="stadium">中心体育场 · 西看台</option>
         <option value="stands">西看台 · 彩色座席</option>
         <option value="ribs">西看台 · 背坡与弧顶</option>
         <option value="backstand">西看台 · 坡道全景</option>
+        <option value="pavilion">北田径场 · 红砖广场</option>
         <option value="lakeplan">映天路 · 北向俯视</option>
         <option value="causeway">映天路 · 南段双园</option>
         <option value="promenade">湖堤林荫道</option>
@@ -173,6 +186,10 @@ try {
       <optgroup label="学生生活区">
         <option value="north">萃园宿舍</option>
         <option value="east">润园宿舍</option>
+        <option value="runone">润园一食堂</option>
+        <option value="runtwo">润园二食堂</option>
+        <option value="shops">润园小吃街与水塘</option>
+        <option value="clinic">门诊部 · 台地</option>
       </optgroup>
     </select>
     <button type="button" id="switch-experience">自由浏览校园</button>
@@ -193,6 +210,6 @@ try {
   </dialog>
   <noscript><p class="notice">请开启 JavaScript 后运行驾驶模拟。</p></noscript>
 </main>
-<script type="module" src="app-campus-v26.mjs"></script>
+<script type="module" src="app-campus-v27.mjs"></script>
 </body>
 </html>

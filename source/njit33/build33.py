@@ -45,12 +45,14 @@ def build():
     folder=ROOT/'assets/campus-v33'
     folder.mkdir(exist_ok=True)
     parts=[]
+    checksums=[]
     for i in range(0,len(payload),320000):
         name='part-%02d.bin'%len(parts)
         part=payload[i:i+320000]
         (folder/name).write_bytes(part)
         parts.append([name,len(part)])
-    manifest=dict(version=33,solarTables=solar32.counts,bellNorth=axis32.BELL,parts=parts,bytes=len(payload),unpackedBytes=len(data),
+        checksums.append(hashlib.sha256(part).hexdigest())
+    manifest=dict(version=33,solarTables=solar32.counts,bellNorth=axis32.BELL,parts=parts,partSHA256=checksums,bytes=len(payload),unpackedBytes=len(data),
                   sha256=digest,triangles=triangles,trees=trees,gateCount=len(perimeter.gates),
                   ringMetres=round(perimeter.ring.length,2),ringClosed=perimeter.ring.is_ring,
                   roadChecks=roads28.checks,roadGrades=site32.diagnostics(),relief=places32.relief(),elevation=[float(H[land].min()),float(H[land].max())])

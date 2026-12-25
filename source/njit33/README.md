@@ -31,6 +31,10 @@ blender --background --factory-startup --python-exit-code 1 -P source/njit33/aud
 blender --background --factory-startup --python-exit-code 1 -P source/njit33/build33.py
 ```
 
+## 网页加载
+
+校园清单给每块数据记录 SHA-256。支持 Web Crypto 和 Cache Storage 的浏览器可以复用已校验的分块。重试时重新校验本地数据，损坏的块单独下载，解压后仍会检查完整 GLB。校园与驾驶场景共用下载队列，3D 加载阶段连续 75 秒没有进展会提示超时，持续下载的总时限为 15 分钟。
+
 ## 检查
 
 - `audit_blender.py` 对导入的几何做射线检测，检查踏步高差、桥下净空、门把手中心线、平台通行面与外沿栏杆、后排四层墙体和屋顶。路网检查包含 147 条车行道路及 165 个桥下水道采样点。

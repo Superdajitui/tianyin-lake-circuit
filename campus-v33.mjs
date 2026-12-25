@@ -18,8 +18,11 @@ export async function loadCampus33(T,loader){
  if(m?.version!==33||!Array.isArray(m.parts)||!m.parts.length||m.parts.length>80||
     m.parts.some(([name,n])=>!/^part-\d\d\.bin$/.test(name)||!Number.isInteger(n)||n<1||n>320000)||
     m.parts.reduce((a,[,n])=>a+n,0)!==m.bytes||m.unpackedBytes>70e6)throw Error('校园模型清单无效');
- const chunks=await Promise.all(m.parts.map(([name,bytes])=>
-    downloadBytes(new URL(name,root),{bytes,source:'campus33'})));
+ const hashes=m.partSHA256;
+ if(hashes!=null&&(!Array.isArray(hashes)||hashes.length!==m.parts.length||
+    hashes.some(hash=>typeof hash!=='string'||!/^[0-9a-f]{64}$/.test(hash))))throw Error('校园分块校验清单无效');
+ const chunks=await Promise.all(m.parts.map(([name,bytes],i)=>
+    downloadBytes(new URL(name,root),{bytes,source:'campus33',expectedSHA256:hashes?.[i]})));
  const payload=new Uint8Array(m.bytes);
  let at=0;
  for(const part of chunks){payload.set(new Uint8Array(part),at);at+=part.byteLength;}

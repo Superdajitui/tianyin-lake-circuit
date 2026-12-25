@@ -8,26 +8,29 @@ const mobile=globalThis.matchMedia?.('(any-pointer:coarse)').matches===true;
 const cap=mobile?4:7,maxRetained=19e6;
 function oldCache(){if(!oldStorage)oldStorage=Promise.resolve().then(()=>globalThis.caches?.open('tianyin-verified-3d-v21')).catch(()=>null);return oldStorage;}
 function pieceCache(){if(!blockStorage)blockStorage=Promise.resolve().then(()=>globalThis.caches?.open('tianyin-verified-blocks-v214')).catch(()=>null);return blockStorage;}
-async function checkPiece(href,b){
+async function checkPiece(href,b,expectedSHA256){
  const url=new URL(href,assetRoot);
  const spec=url.origin===assetRoot.origin&&url.pathname.startsWith(assetRoot.pathname)?pieceDigests[url.pathname.slice(assetRoot.pathname.length)]:null;
- if(!spec)return null;
- if(b.byteLength!==spec[0])return false;
- const match=await integrity(b,spec[1]);if(match===true)authentic.add(b);
+ // Static package digests remain authoritative. Versioned campus parts
+ // carry their own digests in the manifest and have no static entry.
+ const expected=spec?spec[1]:expectedSHA256;
+ if(!expected)return null;
+ if(spec&&b.byteLength!==spec[0])return false;
+ const match=await integrity(b,expected);if(match===true)authentic.add(b);
  return match;
 }
 async function savePiece(href,b){
  if(!authentic.has(b))return;
  try{const cache=await pieceCache();if(cache)await cache.put(href,new Response(b));}catch{}
 }
-async function restore(href,n){
+async function restore(href,n,expectedSHA256){
  for(const [get,independent] of [[pieceCache,true],[oldCache,false]]){
   try{
    const store=await get(),res=await store?.match(href);
    if(!res)continue;
    const b=await res.arrayBuffer();
    if(b.byteLength!==n){await store.delete(href);continue;}
-   const ok=await checkPiece(href,b);
+   const ok=await checkPiece(href,b,expectedSHA256);
    if(ok===false){await store.delete(href);continue;}
    if(independent&&ok!==true)continue;
    if(!independent&&ok===true)void savePiece(href,b);
@@ -100,7 +103,7 @@ async function readExpected(response,bytes,onBytes){
   return out.buffer;
  }finally{reader.releaseLock();}
 }
-export async function downloadBytes(url,{bytes=0,attempts=3,fresh=false,source='direct',archiveKey,offset=0}={}){
+export async function downloadBytes(url,{bytes=0,attempts=3,fresh=false,source='direct',archiveKey,offset=0,expectedSHA256}={}){
  const href=String(url);
  if(fresh)forget(href);
  const previous=downloaded.get(href);
@@ -108,7 +111,7 @@ export async function downloadBytes(url,{bytes=0,attempts=3,fresh=false,source='
  if(pending.has(href))return pending.get(href);
  const task=(async()=>{
   if(bytes&&!fresh){
-   const safe=await restore(href,bytes);
+   const safe=await restore(href,bytes,expectedSHA256);
    if(safe){retain(href,safe);transferEvent(href,{phase:'cache',source,expected:bytes,received:safe.byteLength,verified:authentic.has(safe),archiveKey,offset});return safe;}
   }
   let last;
@@ -142,7 +145,7 @@ export async function downloadBytes(url,{bytes=0,attempts=3,fresh=false,source='
       }
       if(!result.byteLength||(bytes&&result.byteLength!==bytes))throw new AssetFailure('size','Incomplete download');
       if(bytes){
-       const ok=await checkPiece(href,result);
+       const ok=await checkPiece(href,result,expectedSHA256);
        if(ok===false)throw new AssetFailure('integrity','Invalid downloaded piece checksum');
        if(ok===true)void savePiece(href,result);
       }

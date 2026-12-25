@@ -128,10 +128,26 @@ const server=http.createServer((req,res)=>{
  await p.waitForFunction(()=>document.querySelector('#check-status').textContent.includes('检查完成'));
  assert((await p.locator('#check-status').innerText()).includes('4 项资源均通过'),await p.inputValue('#result'));
  console.log('4 resources OK');
+ // Exercise an interrupted reload with one corrupt part in this test context.
+ const expected=await p.evaluate(async()=>{
+   const root=new URL('./assets/campus-v33/',location.href);
+   const {parts}=await (await fetch(new URL('manifest.json',root))).json();
+   const store=await caches.open('tianyin-verified-blocks-v214');
+   const urls=parts.map(([name])=>new URL(name,root).href);
+   const saved=new Set((await store.keys()).map(r=>r.url));
+   if(!urls.every(u=>saved.has(u)))throw Error('Not all verified campus parts were cached');
+   await store.put(urls[0],new Response(new Uint8Array(parts[0][1])));
+   await store.delete(urls[1]);
+   return urls.slice(0,2);
+ });
+ const reloaded=[];
+ p.on('request',r=>{if(r.url().includes('/campus-v33/part-'))reloaded.push(r.url())});
  await p.goto(host+'/index.html?v=33&spot=southstair&lite=1&gpu=compat');
  await p.waitForSelector('body[data-phase=browse]',{timeout:75000});
  assert(p.url().endsWith('?v=33&spot=southstair'));
  await snap('link');
+ assert.deepEqual(reloaded.sort(),expected.sort(),'Only missing or damaged parts should be fetched');
+ console.log('Verified part reuse and repair OK');
  if(errors.length)throw Error(errors.join(';'));
  }catch(e){console.log(await p.locator('body').innerText());throw e}finally{await b.close();server.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

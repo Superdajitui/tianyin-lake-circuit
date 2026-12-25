@@ -1,4 +1,4 @@
-import {loadCampus33} from './campus-v33.mjs';
+import {loadCampus33} from './campus-v33.mjs?r=2';
 import {prepareHallShellV2216,applyHallShellV2216} from './hall-shell-v2216.mjs';
 import {settleEastRoadV2215} from './roadside-grade-v2215.mjs';
 import {prepareRoadsideV2215,applyRoadsideV2215} from './roadside-seams-v2215.mjs';
@@ -374,7 +374,9 @@ function prepare3D(){
   '校外建筑和地景':()=>Promise.resolve(new T.Group()),
   '起终点和发车格':()=>loadTrackFinish(new L.GLTFLoader())
  });
-  return requireStages(jobs,loadProgress,{idleMs:75000,hardMs:420000},'3D 模型');
+  // Campus and race assets share the queue. Keep the no-progress guard
+  // while allowing a slow, active download to finish both scenes.
+  return requireStages(jobs,loadProgress,{idleMs:75000,hardMs:900000},'3D 模型');
  });
  // The track route and the scene now load together. Handle an early error
  // while the route promise is still pending; make3D reports it afterward.

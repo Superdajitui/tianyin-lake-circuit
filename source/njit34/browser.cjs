@@ -14,6 +14,8 @@ async function serve(){
    res.setHeader('Content-Type',f.endsWith('js')?'text/javascript':f.endsWith('.webp')?'image/webp':
      f.endsWith('css')?'text/css':f.endsWith('html')?'text/html':'application/octet-stream');
    // Instrument only the test server. Nothing is exposed by the deployed app.
+   if(!mobile&&f.endsWith('campus-v33.mjs'))return res.end(fs.readFileSync(f,'utf8').replace(
+     /const deployed=.*?;/,'const deployed=true;'));
    if(f.endsWith('app-njit.mjs'))return res.end(fs.readFileSync(f,'utf8').replace(
      'world=await createCampus();','world=await createCampus();window.qa={...world,orbit};'));
    res.setHeader('Content-Length',fs.statSync(f).size);
@@ -46,9 +48,27 @@ async function run(){
      await state('choice');
      assert.equal(await p.getAttribute('body','data-campus'),'v34');
    };
-   const page=new URL((mobile?'mobile.html':local?'index.html':'')+'?v=34.1'+(local?'&lite=1&spot=southdown':''),root).href;
+   if(local&&!mobile){
+     // Two interrupted transfers. One alternate is correct. The other must be
+     // rejected on its checksum and fetched once more from the primary.
+     for(const id of ['06','07'])
+       await p.route(root+'assets/campus-v33/part-'+id+'.bin',r=>r.abort(),{times:1});
+     await p.route('https://raw.githubusercontent.com/**',r=>{
+       const name=new URL(r.request().url()).pathname.split('/').pop();
+       const body=name==='part-06.bin'?fs.readFileSync('assets/campus-v33/'+name):Buffer.alloc(320000);
+       return r.fulfill({body,headers:{'access-control-allow-origin':'*'}});
+     });
+   }
+   const page=new URL((mobile?'mobile.html':local?'index.html':'')+'?v=34.2'+(local?'&lite=1&spot=southdown':''),root).href;
    await p.goto(page,{waitUntil:'domcontentloaded',timeout:60000});
    await snap('load');await ready();await snap('choice');
+   if(local&&!mobile){
+     const mirrors=requests.filter(u=>u.startsWith('https://raw.githubusercontent.com/'));
+     assert.deepEqual(mirrors.map(u=>u.split('/').pop()).sort(),['part-06.bin','part-07.bin']);
+     assert(requests.some(u=>u.includes('part-07.bin?_retry=')));
+     assert(!requests.some(u=>u.includes('part-06.bin?_retry=')));
+     console.log('Recovered on alternate, rejected bad checksum and repaired on primary');
+   }
    assert(!(await p.innerText('#entrance')).includes('V33'));
    assert.equal(await p.innerText('h1'),'南京工程学院');
    assert(await p.isVisible('#choose-browse')&&await p.isVisible('#choose-drive'));

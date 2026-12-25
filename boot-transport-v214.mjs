@@ -103,7 +103,7 @@ async function readExpected(response,bytes,onBytes){
   return out.buffer;
  }finally{reader.releaseLock();}
 }
-export async function downloadBytes(url,{bytes=0,attempts=3,fresh=false,source='direct',archiveKey,offset=0,expectedSHA256}={}){
+export async function downloadBytes(url,{bytes=0,attempts=3,fresh=false,source='direct',archiveKey,offset=0,expectedSHA256,alternate,keep=true}={}){
  const href=String(url);
  if(fresh)forget(href);
  const previous=downloaded.get(href);
@@ -112,7 +112,7 @@ export async function downloadBytes(url,{bytes=0,attempts=3,fresh=false,source='
  const task=(async()=>{
   if(bytes&&!fresh){
    const safe=await restore(href,bytes,expectedSHA256);
-   if(safe){retain(href,safe);transferEvent(href,{phase:'cache',source,expected:bytes,received:safe.byteLength,verified:authentic.has(safe),archiveKey,offset});return safe;}
+   if(safe){if(keep)retain(href,safe);transferEvent(href,{phase:'cache',source,expected:bytes,received:safe.byteLength,verified:authentic.has(safe),archiveKey,offset});return safe;}
   }
   let last;
   for(let attempt=0;attempt<attempts;attempt++){
@@ -122,18 +122,23 @@ export async function downloadBytes(url,{bytes=0,attempts=3,fresh=false,source='
    note('queued');
    try{
     return await queue(async()=>{
-     // Keep the existing 48s absolute protection. For known-sized model parts,
-     // additionally retry only after no headers or no new body bytes for 18s.
+     // The campus can still be receiving 320 KB pieces over a slow link.
+     // Give its transfers a little more headroom between body chunks.
+     const idleLimit=alternate?28000:STREAM_IDLE_MS;
      const abort=new AbortController(), mayStream=bytes>0&&typeof ReadableStream==='function'&&'body'in Response.prototype;
      let idle,stopped;
      const stop=(why)=>{if(!abort.signal.aborted){stopped=why;abort.abort();}};
-     const kick=()=>{clearTimeout(idle);idle=setTimeout(()=>stop('idle'),STREAM_IDLE_MS);};
+     const kick=()=>{clearTimeout(idle);idle=setTimeout(()=>stop('idle'),idleLimit);};
      const timeout=setTimeout(()=>stop('timeout'),TOTAL_REQUEST_MS);
      note('connecting');if(mayStream)kick();
      try{
-      const address=new URL(href,assetRoot);
+      // Retry an interrupted, checksummed piece at the pinned copy. Always
+      // verify against the original site manifest and cache under the site URL.
+      const backup=attempt===1&&alternate&&bytes&&expectedSHA256&&!!globalThis.crypto?.subtle;
+      const address=new URL(backup?alternate:href,assetRoot);
       if(attempt>=2)address.searchParams.set('_retry','v20');
-      const response=await fetch(address,{signal:abort.signal,cache:fresh||attempt?'reload':'default',credentials:'same-origin'});
+      const response=await fetch(address,{signal:abort.signal,cache:!backup&&(fresh||attempt)?'reload':'default',
+        credentials:backup?'omit':'same-origin',...(backup?{referrerPolicy:'no-referrer'}:{})});
       if(!response.ok)throw new AssetFailure('http','HTTP '+response.status);
       note('receiving');
       let result;
@@ -146,10 +151,11 @@ export async function downloadBytes(url,{bytes=0,attempts=3,fresh=false,source='
       if(!result.byteLength||(bytes&&result.byteLength!==bytes))throw new AssetFailure('size','Incomplete download');
       if(bytes){
        const ok=await checkPiece(href,result,expectedSHA256);
-       if(ok===false)throw new AssetFailure('integrity','Invalid downloaded piece checksum');
+       if(ok===false||(backup&&ok!==true))throw new AssetFailure('integrity','Invalid downloaded piece checksum');
        if(ok===true)void savePiece(href,result);
       }
-      retain(href,result);note('done',{received:result.byteLength,verified:authentic.has(result)});return result;
+      if(keep)retain(href,result);
+      note('done',{received:result.byteLength,verified:authentic.has(result)});return result;
      }catch(e){
       if(abort.signal.aborted)throw new AssetFailure(stopped||'timeout','Asset download timed out',e);
       throw e instanceof AssetFailure?e:new AssetFailure('network','Asset transfer interrupted',e);

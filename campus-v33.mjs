@@ -1,4 +1,4 @@
-import {downloadJSON,downloadBytes} from './boot-transport-v214.mjs';
+import {downloadJSON,downloadBytes} from './boot-transport-v214.mjs?r=34';
 
 const root=new URL('./assets/campus-v33/',import.meta.url);
 
@@ -16,15 +16,19 @@ async function unpack(bytes){
 // The browser and Blender assemble the same GLB. Keep the 75 existing
 // cache keys, and edit the freshly inflated buffer before GLTFLoader sees it.
 const updateRoot=new URL('./assets/campus-v34/',import.meta.url);
+const deployed=root.href==='https://superdajitui.github.io/tianyin-lake-circuit/assets/campus-v33/';
+const snapshot='https://raw.githubusercontent.com/Superdajitui/tianyin-lake-circuit/3a485e251ae64ab34b621d024b10f5d522066b0a/assets/';
+function campusPart(url,bytes,expectedSHA256,source){
+ const alternate=deployed?new URL(url.pathname.split('/assets/')[1],snapshot):undefined;
+ return downloadBytes(url,{bytes,source,expectedSHA256,alternate,keep:false});
+}
 async function loadZhicheng(){
  const m=await downloadJSON(new URL('manifest.json',updateRoot));
  if(m?.version!==34||!Number.isInteger(m.patchBytes)||m.patchBytes<1||m.patchBytes>320000||
     !Number.isInteger(m.editBytes)||m.editBytes<1||m.editBytes>2e6||
     ![m.sha256,m.baseSHA256,m.patchSHA256].every(h=>/^[0-9a-f]{64}$/.test(h)))
    throw Error('经管楼更新清单无效');
- const data=await downloadBytes(new URL('zhicheng.bin',updateRoot),{
-   bytes:m.patchBytes,expectedSHA256:m.patchSHA256,source:'campus34'
- });
+ const data=await campusPart(new URL('zhicheng.bin',updateRoot),m.patchBytes,m.patchSHA256,'campus34');
  const edits=await unpack(data);
  if(edits.byteLength!==m.editBytes)throw Error('经管楼模型不完整');
  return {m,edits};
@@ -55,11 +59,22 @@ async function baseModel(){
  const hashes=m.partSHA256;
  if(hashes!=null&&(!Array.isArray(hashes)||hashes.length!==m.parts.length||
     hashes.some(hash=>typeof hash!=='string'||!/^[0-9a-f]{64}$/.test(hash))))throw Error('校园分块校验清单无效');
- const chunks=await Promise.all(m.parts.map(([name,bytes],i)=>
-    downloadBytes(new URL(name,root),{bytes,source:'campus33',expectedSHA256:hashes?.[i]})));
+ // Keep retries near the front of the queue. Copy each chunk directly into
+ // its final offset, without retaining another 19 MB for the driving session.
  const payload=new Uint8Array(m.bytes);
- let at=0;
- for(const part of chunks){payload.set(new Uint8Array(part),at);at+=part.byteLength;}
+ let next=0,offset=0,failed=false;
+ async function worker(){
+   while(!failed&&next<m.parts.length){
+     const i=next++,[name,bytes]=m.parts[i],at=offset;
+     offset+=bytes;
+     try{
+       const part=await campusPart(new URL(name,root),bytes,hashes?.[i],'campus33');
+       payload.set(new Uint8Array(part),at);
+     }catch(e){failed=true;throw e;}
+   }
+ }
+ const parallel=globalThis.matchMedia?.('(any-pointer:coarse)').matches?3:4;
+ await Promise.all(Array.from({length:parallel},worker));
  const raw=await unpack(payload);
  if(raw.byteLength!==m.unpackedBytes)throw Error('校园模型不完整');
  return {m,raw};

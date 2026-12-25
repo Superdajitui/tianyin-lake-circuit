@@ -1,6 +1,6 @@
 import './boot-compat-v21.js?v=21';
-import {loadCampus34} from './campus-v33.mjs?r=3';
-import {downloadJSON} from './boot-transport-v214.mjs';
+import {loadCampus34} from './campus-v33.mjs?r=4';
+import {downloadJSON} from './boot-transport-v214.mjs?r=34';
 import {requireStages,StageFailure} from './boot-stages-v214.mjs';
 import {startupReport,startupProgress} from './startup-diagnostics-v214.mjs';
 import {orbit,activateOrbit,setOrbitViewport,browseCameraDistance,orbitZoom,orbitMove} from './orbit-njit.mjs?r=2';
@@ -258,7 +258,8 @@ async function main(){
    console.error(error,error.cause);
    const label=error instanceof StageFailure?error.message:globalThis.NjitBootV21?.stage;
    const gpu=label?.includes('WebGL');
-   bootError(gpu?label+'。':(label||'校园加载')+'未完成，请重试。',gpu,error.deadlineNote);
+   const message=label==='连接超时'?'连接超时，请重试。已校验的分片会保留。':(label||'校园加载')+'未完成，请重试。';
+   bootError(gpu?label+'。':message,gpu,error.deadlineNote);
  }
 }
 main();

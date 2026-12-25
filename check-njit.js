@@ -57,7 +57,7 @@
    var rows=['南京工程学院 · 江宁校区 设备检测','WebGL 2：'+graphics.text,'WebAssembly：'+nativeWasm(),
     '旧浏览器接口：'+(typeof Object.hasOwn==='function'&&typeof Array.prototype.at==='function'?'原生支持':'部分缺失，本站已兼容'),
     '原生 gzip：'+(typeof DecompressionStream==='function'?'可用':'未启用，本站可用 JS 解包')];
-   var checks=[['校园清单','./assets/campus-v33/manifest.json',null],['校园建筑分片','./assets/campus-v33/part-00.bin',320000],['经管楼模型','./assets/campus-v34/zhicheng.bin',130450],['赛道路线','./course-njit.json',null],['赛车分片','./assets/vehicle-fast-v19/part-00.bin',117697]];
+   var checks=[['校园清单','./assets/campus-v33/manifest.json',null],['校园建筑分片','./assets/campus-v33/part-00.bin',320000],['经管楼模型','./assets/campus-v34/zhicheng.bin',130450],['赛道路线','./course-njit.json?r=35',null],['赛车分片','./assets/vehicle-fast-v19/part-00.bin',117697]];
    var answers=[],done=0;
    function render(){
     out.value=rows.concat(checks.map(function(c,i){return c[0]+'：'+(answers[i]?answers[i].text:'检查中…');})).join('\n');

@@ -13,7 +13,7 @@ import {loadCar} from './campus-model-v25.mjs';
 import {createBodyCollision} from './body-collision-v214.mjs';
 import {downloadJSON} from './boot-transport-v214.mjs';
 import {StageFailure,requireStages} from './boot-stages-v214.mjs';
-import {buildStreet} from './street-njit.mjs';
+import {buildStreet} from './street-njit.mjs?r=35';
 
 export async function assembleRace(world,course,progress){
  const {T,loader,scene,camera}=world;
@@ -23,7 +23,7 @@ export async function assembleRace(world,course,progress){
   '车身轮廓':()=>downloadJSON(new URL('./assets/track-v14/car-footprint.json',import.meta.url))
  },progress,{idleMs:60000,hardMs:300000},'赛车');
  const bodyWalls=createBodyCollision({rings},assets['车身轮廓']);
- const recordsKey='njit.33.street-circuit.local-sector-records';
+ const recordsKey='njit.35.street-circuit.local-sector-records';
  const drive=createDrive(track,{bodyWalls,elevation,sectorRecords:readRecords(),onSectorRecords:saveRecords});
  const racing=buildStreet(T,course);
  const ride=new T.Group();racing.add(ride);

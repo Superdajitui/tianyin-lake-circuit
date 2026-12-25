@@ -59,7 +59,7 @@ async function run(){
        return r.fulfill({body,headers:{'access-control-allow-origin':'*'}});
      });
    }
-   const page=new URL((mobile?'mobile.html':local?'index.html':'')+'?v=34.2'+(local?'&lite=1&spot=southdown':''),root).href;
+   const page=new URL((mobile?'mobile.html':local?'index.html':'')+'?v=35'+(local?'&lite=1&spot=southdown':''),root).href;
    await p.goto(page,{waitUntil:'domcontentloaded',timeout:60000});
    await snap('load');await ready();await snap('choice');
    if(local&&!mobile){
@@ -134,8 +134,12 @@ async function run(){
    await click('.sector-guide button:nth-child(3)');
    assert.equal(await p.getAttribute('.sector-guide button:last-child','aria-pressed'),'true');
    await click('#enter-drive');await state('drive');await tick();
-   assert.equal(await p.getAttribute('body','data-course-length-m'),'3753.18');
-   if(local)assert(await p.evaluate(()=>qa.scene.getObjectByName('StreetCircuit').visible));
+   assert.equal(await p.getAttribute('body','data-course-length-m'),'3684.67');
+   if(local)assert(await p.evaluate(()=>{
+     const campus=qa.scene.getObjectByName('NJIT_Hongjing_1');
+     return qa.scene.getObjectByName('StreetCircuit').visible&&campus.children.some(
+       o=>o.name.startsWith('Block_')&&o.geometry.drawRange.count<o.geometry.index.count);
+   }));
    await p.waitForTimeout(1800);await snap('drive');
    if(mobile){
      const box=await p.locator('.joy-pedal').boundingBox();
@@ -156,7 +160,11 @@ async function run(){
    await click('#race-more');await click('[data-mode=hood].mode');await tick();await snap('hood');
    assert.equal(await p.getAttribute('body','data-mode'),'hood');
    await click('#race-more');await click('#drive-browse');await state('browse');await tick();await snap('return');
-   if(local)assert(await p.evaluate(()=>!qa.scene.getObjectByName('StreetCircuit').visible));
+   if(local)assert(await p.evaluate(()=>{
+     const campus=qa.scene.getObjectByName('NJIT_Hongjing_1');
+     return !qa.scene.getObjectByName('StreetCircuit').visible&&campus.children.every(
+       o=>!o.name.startsWith('Block_')||o.geometry.drawRange.count>=o.geometry.index.count);
+   }));
    await click('#switch-experience');await state('brief');await snap('again');
    await click('#enter-drive');await state('drive');await tick();
    if(local)assert.equal(await p.evaluate(()=>qa.scene.children.filter(o=>o.name==='StreetCircuit').length),1);

@@ -2,7 +2,8 @@
 // batches once so the GPU can discard whole blocks behind the camera.
 export function batchCampus(T,campus) {
  const tiles=new Map(), inputs=[];
- let biggest=0;
+ const bases=new Map(),plantTiles=[];
+ let biggest=0,sourceCount=1;
  function bucket(x,z,solar){
    const key=(Math.floor(x/132)+64)*512+Math.floor(z/132)*2+solar;
    if(!tiles.has(key))tiles.set(key,{solar,n:0,w:0});
@@ -11,8 +12,11 @@ export function batchCampus(T,campus) {
  for(const mesh of campus.children.slice()){
    const g=mesh.geometry,m=mesh.material;
    if(!mesh.isMesh||m.map||!m.flatShading||!g.index||m.transparent)continue;
-   // Retain the source vertex IDs of individual trees used in the drive mask.
-   if(/^CY_(Bay|Clinic)_(bark|linden|fern|frond|olive|chalk|trunk|leaf|stalk|cypress)$/.test(mesh.name))continue;
+   // Pack even the roadside plants into local tiles. A triangle only needs
+   // one original vertex ID because the race mask contains complete plants.
+   const plant=/^(?:CY_(Bay|Clinic|GateBank)_)?(bark|linden|fern|frond|olive|chalk|trunk|leaf|stalk|cypress|hedge|sprouts|cherry|pine|willow|lime)$/.test(mesh.name);
+   const base=plant?sourceCount:0;
+   if(plant){bases.set(mesh.name,base);sourceCount+=g.attributes.position.count;}
    const solar=Number(mesh.name.endsWith('_solar32'));
    const pos=g.attributes.position.array,idx=g.index.array;
    biggest=Math.max(biggest,pos.length/3);
@@ -25,13 +29,13 @@ export function batchCampus(T,campus) {
      if(!ids.has(cell)){ids.set(cell,local.length);local.push(cell);}
      where[i/3]=ids.get(cell);cell.n+=3;
    }
-   inputs.push({mesh,pos,idx,where,local});
+   inputs.push({mesh,pos,idx,where,local,base});
  }
  // Indexed vertices are reused within each tile. RGB bytes hold linear
  // colours, without a normal buffer for the flat-shaded architectural meshes.
  const owner=new Int32Array(biggest),mapped=new Uint32Array(biggest);
  let next=0;
- for(const {mesh,pos,idx,where,local} of inputs){
+ for(const {mesh,pos,idx,where,local,base} of inputs){
    const color=mesh.material.color;
    const r=Math.round(color.r*255),g=Math.round(color.g*255),b=Math.round(color.b*255);
    for(const cell of local){
@@ -40,6 +44,7 @@ export function batchCampus(T,campus) {
        cell.ix=cell.n<65536?new Uint16Array(cell.n):new Uint32Array(cell.n);
        cell.count=0;
      }
+     if(base&&!cell.original)cell.original=new Uint32Array(cell.n/3);
      cell.tag=++next;
    }
    for(let i=0;i<idx.length;i++){
@@ -50,6 +55,7 @@ export function batchCampus(T,campus) {
        cell.xyz[p]=pos[a];cell.xyz[p+1]=pos[a+1];cell.xyz[p+2]=pos[a+2];
        cell.rgb[p]=r;cell.rgb[p+1]=g;cell.rgb[p+2]=b;
      }
+     if(base&&i%3===0)cell.original[cell.w/3]=base+j;
      cell.ix[cell.w++]=mapped[j];
    }
    campus.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();
@@ -65,6 +71,7 @@ export function batchCampus(T,campus) {
    g.computeBoundingSphere();
    const mesh=new T.Mesh(g,mats[cell.solar]);
    mesh.name='Block_'+id;
+   if(cell.original)plantTiles.push({geo:g,original:cell.original});
    campus.add(mesh);
  }
  campus.updateMatrixWorld(true);
@@ -73,18 +80,32 @@ export function batchCampus(T,campus) {
  let masks;
  return (race,ranges)=>{
    if(!masks&&race){
-     masks=Object.entries(ranges).map(([name,spans])=>{
-       const geo=campus.getObjectByName(name).geometry;
-       const exclude=new Uint8Array(geo.attributes.position.count);
-       for(const [a,b] of spans)exclude.fill(1,a,b);
-       const index=geo.index.array,kept=[],removed=[];
-       for(let i=0;i<index.length;i+=3){
-         (exclude[index[i]]?removed:kept).push(index[i],index[i+1],index[i+2]);
+     masks=[];
+     const exclude=new Uint8Array(sourceCount);
+     for(const [name,spans] of Object.entries(ranges)){
+       const base=bases.get(name);
+       if(!base)throw Error('找不到沿线植被 '+name);
+       for(const [a,b] of spans)exclude.fill(1,base+a,base+b);
+     }
+     // Move hidden triangles to the end once. Avoid two large temporary
+     // JavaScript arrays for the thousands of trees around the rest of campus.
+     for(const {geo,original} of plantTiles){
+       const index=geo.index.array;
+       let end=original.length;
+       for(let i=end-1;i>=0;i--){
+         if(!exclude[original[i]])continue;
+         end--;
+         for(let k=0;k<3;k++){
+           const a=i*3+k,b=end*3+k,t=index[a];
+           index[a]=index[b];index[b]=t;
+         }
        }
-       index.set(kept);index.set(removed,kept.length);
-       geo.index.needsUpdate=true;
-       return {geo,count:kept.length};
-     });
+       if(end<original.length){
+         geo.index.needsUpdate=true;
+         masks.push({geo,count:end*3});
+       }
+     }
+     plantTiles.length=0;bases.clear();
    }
    for(const {geo,count} of masks||[])geo.setDrawRange(0,race?count:geo.index.count);
  };

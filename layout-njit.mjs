@@ -4,14 +4,18 @@ export function layout({points,sectors,clearTrees}) {
  const n=points?.length;
  if(!n||n<200||n>8000||sectors?.length!==3||sectors[0]!==0||
     !(0<sectors[1]&&sectors[1]<sectors[2]&&sectors[2]<n)||
-    points.some(p=>p.length!==4||!p.every(Number.isFinite)||p[3]<3||p[3]>6))
+    points.some(p=>p.length!==4||!p.every(Number.isFinite)||p[3]<5||p[3]>7.5))
    throw Error('赛道数据不完整');
  const grid=new Map(), key=(x,z)=>Math.floor(x/12)*512+Math.floor(z/12);
  let length=0;
  const rows=points.map(([x,y,z,w],i)=>{
    const [ax,,az]=points[(i+n-1)%n],[bx,by,bz]=points[(i+1)%n];
-   const tx=bx-ax,tz=bz-az,l=Math.hypot(tx,tz),dx=bx-x,dz=bz-z,len=Math.hypot(dx,dz);
-   if(l<.3||len<.3||len>3)throw Error('赛道接缝异常');
+   // Unequal spacing in bends needs the unit tangent bisector. A chord
+   // through the neighbours would pull the wall toward the longer panel.
+   const dx=bx-x,dz=bz-z,len=Math.hypot(dx,dz),back=Math.hypot(x-ax,z-az);
+   if(back<.3||len<.3||len>3)throw Error('赛道接缝异常');
+   const tx=dx/len+(x-ax)/back,tz=dz/len+(z-az)/back,l=Math.hypot(tx,tz);
+   if(l<1.99)throw Error('赛道转角异常');
    const nx=tz/l,nz=-tx/l;
    const s=length;length+=len;
    const at=(offset,h=0)=>[x+nx*offset,y+h,z+nz*offset];
@@ -40,8 +44,18 @@ export function layout({points,sectors,clearTrees}) {
    }
    return h;
  }
- const track={points:rows.map(r=>[r.x,0,r.z]),halfWidth:4.55,sectors,length};
- return {rows,rings,track,elevation,clearTrees};
+ function station(metres){
+   const s=(metres%length+length)%length;
+   let lo=0,hi=n;
+   while(lo<hi){
+     const m=(lo+hi)>>>1;
+     if(rows[m].s<s)lo=m+1;else hi=m;
+   }
+   if(lo===0)return 0;
+   return s-rows[lo-1].s<(lo===n?length:rows[lo].s)-s?lo-1:lo%n;
+ }
+ const track={points:rows.map(r=>[r.x,0,r.z]),halfWidth:rows[0].w,sectors,length};
+ return {rows,rings,track,elevation,clearTrees,station};
 }
 
 export function planView(canvas,course,highlight=-1) {
@@ -68,7 +82,8 @@ export function planView(canvas,course,highlight=-1) {
      const {x,z}=rows[j%n];ctx.lineTo(...xy(x,z));
    }
    ctx.stroke();
-   for(let j=a+64;j<b;j+=185){
+   for(let s=rows[a].s+88;s<(rows[b]?.s??track.length)-25;s+=225){
+     const j=course.station(s);
      const {x,z,dx,dz}=rows[j];
      ctx.save();ctx.translate(...xy(x,z));ctx.rotate(Math.atan2(dz,dx));
      ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-10,-12);ctx.lineTo(-10,12);

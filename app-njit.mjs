@@ -4,7 +4,7 @@ import {downloadJSON} from './boot-transport-v214.mjs?r=34';
 import {requireStages,StageFailure} from './boot-stages-v214.mjs';
 import {startupReport,startupProgress} from './startup-diagnostics-v214.mjs';
 import {orbit,activateOrbit,setOrbitViewport,browseCameraDistance,orbitZoom,orbitMove} from './orbit-njit.mjs?r=2';
-import {batchCampus,skyDome} from './scene-njit.mjs';
+import {batchCampus,skyDome} from './scene-njit.mjs?r=35';
 
 const $=id=>document.getElementById(id);
 const mark=s=>globalThis.NjitBootV21?.mark(s);
@@ -206,13 +206,13 @@ async function prepareRace(){
  raceProgress(5,'正在读取赛道路线…');
  try{
    const [,module]=await Promise.all([
-     Promise.all([import('./layout-njit.mjs'),downloadJSON(new URL('./course-njit.json',import.meta.url))])
+     Promise.all([import('./layout-njit.mjs?r=35'),downloadJSON(new URL('./course-njit.json?r=35',import.meta.url))])
        .then(([layout,data])=>{
          course=layout.layout(data);planView=layout.planView;
          $('brief-length').textContent=(course.track.length/1000).toFixed(2)+' km';
          highlight(selected);
          raceProgress(32,'正在加载赛车与护栏…');
-       }),import('./race-njit.mjs')
+       }),import('./race-njit.mjs?r=35')
    ]);
    race=await module.assembleRace(world,course,(n,m)=>{
      raceProgress(35+Math.round(45*n/m),n===m?'正在铺设赛道…':'正在加载赛车与护栏…');

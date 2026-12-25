@@ -114,7 +114,7 @@ export function buildStreet(T,course){
  surface('fence',256,256,meshWire,{transparent:true,opacity:.79,depthWrite:false,forceSinglePass:true});
  surface('start',768,96,grid);surface('gantry',1024,128,gate);
  surface('left',256,128,arrow(-1));surface('right',256,128,arrow(1));
- for(const label of ['50','100'])surface(label,192,112,sign(label));
+ for(const label of ['50','100','150'])surface(label,192,112,sign(label));
  for(const [tag,color] of Object.entries({steel:0x414c53,cap:0xb4babb,plinth:0x747d82,
       scarlet:0xd74736,ivory:0xe9e9da,black:0x202b2d,teal:0x128383})){
    mats[tag]=new T.MeshBasicMaterial({side:T.DoubleSide,color,toneMapped:false});
@@ -146,10 +146,14 @@ export function buildStreet(T,course){
    buffers.clear();
  }
  const row=i=>rows[(i+n)%n];
- const bend=i=>{
-   const a=row(i-6),b=row(i+6);
-   return a.nx*b.nz-b.nx*a.nz;
- };
+ // Distances are measured along the track. A tightly sampled corner must
+ // have the same kerb length, board spacing and post pitch as a broad turn.
+ const station=s=>rows[course.station(s)];
+ const bends=rows.map(r=>{
+   const a=station(r.s-8),b=station(r.s+8),span=(b.s-a.s+track.length)%track.length;
+   return (a.nx*b.nz-b.nx*a.nz)*16/span;
+ });
+ const bend=i=>bends[(i+n)%n];
  function board(r,tag,x1,x2,y1,y2,d=0){
    function p(x,y){const a=r.at(x,y);a[0]-=r.nz*d;a[2]+=r.nx*d;return a;}
    quad(tag,p(x1,y1),p(x2,y1),p(x2,y2),p(x1,y2));
@@ -159,29 +163,38 @@ export function buildStreet(T,course){
  const corners=[];
  for(let i=0;i<n;i++){
    const k=Math.abs(bend(i));
-   if(k<.58||k<Math.abs(bend(i-1))||k<=Math.abs(bend(i+1)))continue;
-   if(corners.some(j=>i-j<22))continue;
+   if(k<.49||k<Math.abs(bend(i-1))||k<=Math.abs(bend(i+1)))continue;
+   const prev=corners[corners.length-1];
+   if(prev!==undefined&&row(i).s-row(prev).s<39){
+     if(k>Math.abs(bend(prev)))corners[corners.length-1]=i;
+     continue;
+   }
    corners.push(i);
  }
- let prev=-200;
+ let prev=row(corners[corners.length-1]).s-track.length;
  for(const i of corners){
    const outside=bend(i)>0?1:-1;
-   for(const m of [50,100]){
-     if(i-prev < (m+30)/1.32)continue;
-     const r=row(i-Math.round(m/1.32)),x=outside*(r.w+.04);
-     board(r,''+m,x+.6,x-.6,2.32,3.03);
+   let entry=i;
+   while(Math.abs(bend(entry))>.16&&row(i).s-row(entry).s<36)entry--;
+   for(const m of [50,100,150]){
+     if(row(entry).s-prev<m+24)continue;
+     const r=station(row(entry).s-m),x=outside*(r.w-.18);
+     board(r,''+m,x+.65,x-.65,2.32,3.08);
    }
-   prev=i;
+   prev=row(i).s;
  }
- const repeats=Math.round(track.length/15.84);
+ const repeats=Math.round(track.length/17.4);
+ let nextPost=0,nextArrow=0,nextBlock=166;
  for(let i=0;i<n;i++){
    const a=row(i),b=row(i+1),end=i===n-1?track.length:b.s;
    const u=a.s*repeats/track.length,v=end*repeats/track.length;
-   const curb=bend(i);
+   const curb=bend(i),post=a.s>=nextPost;
+   if(post)nextPost+=4.2;
    const edge=(r,s,d=0,h=0)=>r.at(s*(r.w+d),h);
    quad('asphalt',edge(a,1),edge(a,-1),edge(b,-1),edge(b,1));
    const uv=buffers.get('asphalt').uv;
-   uv.splice(uv.length-8,8,0,u,1,u,1,v,0,v);
+   const j=uv.length-8;
+   uv[j]=0;uv[j+1]=u;uv[j+2]=1;uv[j+3]=u;uv[j+4]=1;uv[j+5]=v;uv[j+6]=0;uv[j+7]=v;
    for(const s of [1,-1]){
      const p=(d,h)=>edge(a,s,d,h),q=(d,h)=>edge(b,s,d,h);
      function strip(tag,d,h,d2,h2,scale=1){
@@ -194,29 +207,31 @@ export function buildStreet(T,course){
      strip('steel',.215,1.1,.215,1.15);
      strip('fence',.22,3.29,-.19,3.67,6);
      strip('steel',-.19,3.63,-.19,3.7);
-     if(i%3===0){
+     if(post){
        const dx=-a.nz*.078,dz=a.nx*.078;
        const front=(d,h)=>{const [x,y,z]=p(d,h);return [x+dx,y,z+dz];};
        quad('steel',p(.17,1.03),front(.17,1.03),front(.17,3.31),p(.17,3.31));
        quad('cap',p(.17,1.03),p(.25,1.03),p(.25,3.31),p(.17,3.31));
        quad('steel',p(.17,3.26),front(.17,3.26),front(-.22,3.68),p(-.22,3.68));
      }
-     if(Math.abs(curb)>.115){
-       strip(i%2?'scarlet':'ivory',-.63,.012,-.1,.049);
-       strip('black',-.1,.049,0,.049);
-     }else strip('teal',-.48,.012,-.13,.012);
-     if(Math.abs(curb)>.49 && s*curb>0 && i%2===0){
-       const c=row(i+2);
+     if(Math.abs(curb)>.12){
+       const width=s*curb<0?1.02:.81;
+       strip(Math.floor((a.s+b.s)/3.6)%2?'scarlet':'ivory',-width,.012,-.13,.052);
+       strip('black',-.13,.052,0,.052);
+     }else strip('teal',-.70,.012,-.14,.012);
+     if(s*curb>.44&&a.s>=nextArrow){
+       const c=station(a.s+2.85);
+       nextArrow=c.s+1.75;
        quad(s>0?'right':'left',p(-.016,1.32),edge(c,s,-.016,1.32),edge(c,s,-.016,2.26),p(-.016,2.26),s>0?0:1,s>0?1:0);
      }
    }
-   if((i+1)%145===0)flush();
+   if(end>=nextBlock){flush();nextBlock+=166;}
  }
  const start=row(0),w=start.w;
  // Use a real station pair for the chequered stripe and starting boxes.
  quad('start',row(-1).at(w,.018),row(-1).at(-w,.018),start.at(-w,.018),start.at(w,.018));
  for(let i=0;i<10;i++){
-   const a=row(-4-4*i),b=row(-5-4*i),x=(i%2?1:-1)*1.62;
+   const a=row(-4-4*i),b=row(-5-4*i),x=(i%2?1:-1)*2.48;
    for(const k of [-1,1]){
      const d=x+k*1.09;
      quad('ivory',a.at(d,.012),a.at(d+.085,.012),b.at(d+.085,.012),b.at(d,.012));
@@ -231,7 +246,9 @@ export function buildStreet(T,course){
    board(r,'steel',d+.19,d-.19,0,5.85);
    quad('plinth',r.at(d,0),row(13).at(d,0),row(13).at(d,5.85),r.at(d,5.85));
  }
- board(r,'gantry',r.w+.4,-r.w-.4,4.72,5.95);
+ const span=Math.min(r.w+.4,5.05);
+ board(r,'gantry',span,-span,4.72,5.95);
+ for(const s of [-1,1])board(r,'black',s*span,s*(r.w+.4),4.72,5.95);
  quad('black',r.at(r.w+.4,4.72),r.at(-r.w-.4,4.72),row(13).at(-r.w-.4,4.72),row(13).at(r.w+.4,4.72));
  flush();
  return root;

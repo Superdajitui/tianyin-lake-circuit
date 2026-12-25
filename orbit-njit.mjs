@@ -42,12 +42,17 @@ export const orbit={...home};
 export function orbitRange(){const f=armFactor(aspect);
  return [physicalNear(orbit.pitch)/f, fit*1.13/f];}
 const limitDistance=x=>clamp(x,...orbitRange());
+function presetDistance(fallback){
+ if(preset==='region')return fit;
+ if(!preset)return fallback;
+ return preset.distance*Math.max(1,preset.minAspect/aspect);
+}
 export function setOrbitViewport(w,h){
  if(!(w>0&&h>0))return;
  const next=w/h;if(next===aspect)return;
  const distance=orbit.distance*armFactor(aspect);
  aspect=next;fit=wholeCampusDistance(aspect);
- orbit.distance=limitDistance((preset==='region'?fit:distance)/armFactor(aspect));
+ orbit.distance=limitDistance(presetDistance(distance)/armFactor(aspect));
  resetGesture();refreshButtons();
 }
 export function browseCameraDistance(){return orbit.distance*armFactor(aspect);}
@@ -154,19 +159,20 @@ export function activateOrbit(getPhase,onChange){
  const fine=typeof matchMedia==='function'?matchMedia('(hover: hover) and (pointer: fine)'):null;
  const showHint=()=>{if(hint)hint.textContent=fine?.matches?'左键旋转 · 右键拖动平移 · 滚轮朝光标缩放':normalHint;};
  showHint();fine?.addEventListener?.('change',showHint);
- // One orbit pivot per landmark. Coordinates are V33 local east and north in metres.
+ // One pivot per landmark in local metres. The last value lets wide buildings
+ // fit in portrait without adding a second camera or changing a manual zoom.
  const spots={
-   teaching:[-15,268,1.50,.57,212],
-   library:[-182,0,2.41,.41,158],
-   art:[176,62,1.91,.56,195],
-   westlabs:[-555,-96,.44,.53,238],
+   teaching:[-15,268,1.50,.57,212,.96],
+   library:[-182,0,2.41,.41,158,.96],
+   art:[166,65,1.91,.56,195,1.04],
+   westlabs:[-577,-77,.44,.64,292,1.34],
    training:[-216,234,.47,.53,174],
-   business:[-337,-172,.75,.46,130],
-   info:[-211,-223,1.12,.49,144],
+   business:[-368,-170,.87,.69,124,1.36],
+   info:[-258,-245,1.12,.52,144,1.18],
    admin:[-310,-418,1.22,.44,154],
-   plaza:[-14,463,1.24,.59,169],
-   north:[-184,607,2.26,.53,311],
-   east:[495,-94,1.13,.55,289],
+   plaza:[-14,463,1.24,.59,169,1.04],
+   north:[-184,578,2.26,.62,395,1.07],
+   east:[505,-86,1.13,.57,310,1.09],
    gym:[300,478,2.22,.42,192],
    stadium:[151,598,.41,.55,210],
    eastfield:[453,358,1.23,.59,204],
@@ -176,10 +182,11 @@ export function activateOrbit(getPhase,onChange){
  const select=$('campus-landmark');
  select.addEventListener('change',()=>{
    if(getPhase()!=='browse'||!Object.hasOwn(spots,select.value))return;
-   updateViewport();resetGesture();preset=null;
-   const [east,north,yaw,pitch,d]=spots[select.value];
+   updateViewport();resetGesture();
+   const [east,north,yaw,pitch,distance,minAspect=.87]=spots[select.value];
+   preset={distance,minAspect};
    Object.assign(orbit,{x:east+49,z:265-north,yaw,pitch});
-   orbit.distance=limitDistance(d*Math.max(1,.87/aspect)/armFactor(aspect));
+   orbit.distance=limitDistance(presetDistance(distance)/armFactor(aspect));
    select.blur();refreshButtons();onChange();
  });
  const buttons=[...document.querySelectorAll('[data-orbit]')];

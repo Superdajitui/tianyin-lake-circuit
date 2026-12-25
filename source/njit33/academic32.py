@@ -56,12 +56,15 @@ def academies():
         cap(g,z+h,'roof')
         arch.footprint(g,h)
 
-def business():
+def business(footprint=None):
     z=.12
     f=front(-392,-251,-302,-117,z)
-    g=w.polys[467545635].simplify(.72)
-    # Gate cut through the spine; galleries at levels 3 and 4 span its open court.
-    g=g.difference(corners(f,-15,-60,7,2))
+    # Keep the original V33 court when rebuilding the archived model.
+    # Lift the front coping clear of the two beams underneath it.
+    coping = 1.13 if footprint is not None else 1.09
+    if footprint is None:
+        footprint=w.polys[467545635].simplify(.72).difference(corners(f,-15,-60,7,2))
+    g=footprint
     envelope(g,z,4,4.13,'Study',3.83,blank=10)
     for edge,l in along(g,z):
         if l<20:continue
@@ -77,7 +80,7 @@ def business():
         f.beam(-4,-17.12,h,23.43,4.14,.58,'clad')
         f.rail(-15,7,-15.16,h+.58,15)
     for i in range(9):f.beam(-4,-4.57-i*2.08,19.26,23.7,.43,.58,'clad')
-    f.beam(-4,-4.61,19.53,23.58,.93,1.09,'clad')
+    f.beam(-4,-4.61,19.53,23.58,.93,coping,'clad')
     glass(f,-22,1.37,.29,12.6,18.72,6,8,'smoke','alum')
     for s in (-1,1):f.beam(-21.78+2.75*s,1.84,-.38,.41,1.12,4.35,'amber')
     f.beam(-21.78,1.86,3.88,5.93,1.12,.45,'amber')

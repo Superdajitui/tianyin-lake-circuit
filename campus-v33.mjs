@@ -13,7 +13,41 @@ async function unpack(bytes){
  return gunzipSync(bytes).buffer;
 }
 
-export async function loadCampus33(T,loader){
+// The browser and Blender assemble the same GLB. Keep the 75 existing
+// cache keys, and edit the freshly inflated buffer before GLTFLoader sees it.
+const updateRoot=new URL('./assets/campus-v34/',import.meta.url);
+async function loadZhicheng(){
+ const m=await downloadJSON(new URL('manifest.json',updateRoot));
+ if(m?.version!==34||!Number.isInteger(m.patchBytes)||m.patchBytes<1||m.patchBytes>320000||
+    !Number.isInteger(m.editBytes)||m.editBytes<1||m.editBytes>2e6||
+    ![m.sha256,m.baseSHA256,m.patchSHA256].every(h=>/^[0-9a-f]{64}$/.test(h)))
+   throw Error('经管楼更新清单无效');
+ const data=await downloadBytes(new URL('zhicheng.bin',updateRoot),{
+   bytes:m.patchBytes,expectedSHA256:m.patchSHA256,source:'campus34'
+ });
+ const edits=await unpack(data);
+ if(edits.byteLength!==m.editBytes)throw Error('经管楼模型不完整');
+ return {m,edits};
+}
+function applyUpdate(raw,base,{m,edits}){
+ if(m.baseSHA256!==base.sha256||m.unpackedBytes!==raw.byteLength)throw Error('校园数据版本不符');
+ const view=new DataView(edits),bytes=new Uint8Array(raw);
+ let pos=0,end=0;
+ while(pos<view.byteLength){
+   if(pos+8>view.byteLength)throw Error('经管楼更新缺失');
+   const start=view.getUint32(pos,true),n=view.getUint32(pos+4,true);
+   pos+=8;
+   if(start<end||!n||start+n>bytes.length||pos+n>view.byteLength)throw Error('经管楼模型范围异常');
+   bytes.set(new Uint8Array(edits,pos,n),start);
+   end=start+n;pos+=n;
+ }
+ return m.sha256;
+}
+
+export const loadCampus33=(T,loader)=>loadCampus(T,loader,false);
+export const loadCampus34=(T,loader)=>loadCampus(T,loader,true);
+
+async function baseModel(){
  const m=await downloadJSON(new URL('manifest.json',root));
  if(m?.version!==33||!Array.isArray(m.parts)||!m.parts.length||m.parts.length>80||
     m.parts.some(([name,n])=>!/^part-\d\d\.bin$/.test(name)||!Number.isInteger(n)||n<1||n>320000)||
@@ -28,14 +62,20 @@ export async function loadCampus33(T,loader){
  for(const part of chunks){payload.set(new Uint8Array(part),at);at+=part.byteLength;}
  const raw=await unpack(payload);
  if(raw.byteLength!==m.unpackedBytes)throw Error('校园模型不完整');
+ return {m,raw};
+}
+
+async function loadCampus(T,loader,current){
+ const [{m,raw},update]=await Promise.all([baseModel(),current?loadZhicheng():null]);
+ const digest=update?applyUpdate(raw,m,update):m.sha256;
  if(globalThis.crypto?.subtle){
    const hash=await crypto.subtle.digest('SHA-256',raw);
    const actual=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
-   if(actual!==m.sha256)throw Error('校园模型校验失败');
+   if(actual!==digest)throw Error('校园模型校验失败');
  }
  const {scene}=await loader.parseAsync(raw,root.href);
  const floor=scene.getObjectByName('Terrain');
- const landmarks=['CY_Library_Stacks','CY_Engineering_solar32','CY_EastLinks_walk31','CY_WestLinks_tar31',
+ const landmarks=['CY_Business_roof','CY_Business_Study','CY_Library_Stacks','CY_Engineering_solar32','CY_EastLinks_walk31','CY_WestLinks_tar31',
    'CY_Bay_deck33','CY_Bay_stair33','CY_Bay_rail33','CY_Labs_Lab','CY_Skywalk_iron29','CY_Towers_oxide32','CY_SouthSteps_gymstone32','CY_Labs_labroof32','CY_NorthLabs_ochre32','CY_Paving30_Gym'];
  if(!floor?.isMesh||!floor.material.map||landmarks.some(name=>!scene.getObjectByName(name)?.isMesh)||
    m.gateCount!==5||!m.ringClosed)throw Error('校园地表或建筑缺失');

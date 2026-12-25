@@ -41,11 +41,12 @@ async function run(){
    const tick=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
    const frames=()=>p.evaluate(()=>qa.renderer.info.render.frame);
    const ready=async()=>{
-     await p.waitForFunction(()=>document.body.dataset.ready!=='loading',null,{timeout:180000});
+     await p.waitForFunction(()=>document.body.dataset.ready!=='loading',null,{timeout:local?180000:960000});
      assert.equal(await p.getAttribute('body','data-ready'),'yes',await p.innerText('#load-status'));
      await state('choice');
+     assert.equal(await p.getAttribute('body','data-campus'),'v34');
    };
-   const page=new URL((mobile?'mobile':'index')+'.html?v=34&lite=1&spot=southdown',root).href;
+   const page=new URL((mobile?'mobile.html':local?'index.html':'')+'?v=34.1'+(local?'&lite=1&spot=southdown':''),root).href;
    await p.goto(page,{waitUntil:'domcontentloaded',timeout:60000});
    await snap('load');await ready();await snap('choice');
    assert(!(await p.innerText('#entrance')).includes('V33'));
@@ -58,12 +59,34 @@ async function run(){
      const before=await frames();await p.waitForTimeout(380);assert.equal(await frames(),before);
      assert(await p.evaluate(()=>!!qa.scene.getObjectByName('JiangningSky')&&!qa.scene.getObjectByName('StreetCircuit')));
    }
-   const labels=local?options:['library','gym','bay'];
+   assert.equal(await p.innerText('#campus-landmark option[value=business]'),'至诚苑经管楼');
+   assert(requests.some(s=>s.includes('campus-v34/zhicheng.bin')));
+   const labels=local?options:['library','gym','bay','business'];
    for(const name of labels){
      const last=local?await frames():null;
      await p.selectOption('#campus-landmark',name);await tick();
      if(local)assert((await frames())>last,'Missing view '+name);
-     if(process.env.ALL_VIEWS||['library','bay','stadium','eastfield'].includes(name))await snap(name);
+     if(local&&name==='business'){
+       const fits=()=>p.evaluate(()=>{
+         const {T,scene,camera}=qa;
+         const building=scene.getObjectByName('CY_Business_Study');
+         const v=new T.Vector3(),positions=building.geometry.attributes.position;
+         let max=0;
+         for(let i=0;i<positions.count;i++){
+           v.fromBufferAttribute(positions,i).applyMatrix4(building.matrixWorld).project(camera);
+           max=Math.max(max,Math.abs(v.x),Math.abs(v.y));
+         }
+         return max;
+       });
+       assert(await fits()<.96,'Building cropped');
+       if(mobile){
+         await p.setViewportSize({width:844,height:390});await tick();
+         assert(await fits()<.96,'Building cropped in landscape');
+         await p.setViewportSize(screen);await tick();
+         assert(await fits()<.96,'Building cropped after rotation');
+       }
+     }
+     if(process.env.ALL_VIEWS||['library','bay','stadium','eastfield','business'].includes(name))await snap(name);
    }
    await click('[data-orbit=region]');await tick();await snap('all');
    await click('[data-orbit=in]');await click('[data-orbit=out]');await click('[data-orbit=home]');
@@ -125,17 +148,22 @@ async function run(){
      await p.evaluate(async url=>{
        const cache=await caches.open('tianyin-verified-blocks-v214');
        await cache.put(url,new Response(new Uint8Array(320000)));
+       const patch=new URL('assets/campus-v34/zhicheng.bin',location.href);
+       const bytes=new Uint8Array(await (await cache.match(patch)).arrayBuffer());
+       bytes[bytes.length-1]^=1;
+       await cache.put(patch,new Response(bytes));
      },root+part);
      requests.length=0;
      await p.reload({waitUntil:'domcontentloaded'});await ready();
      const blocks=requests.filter(url=>/campus-v33\/part-/.test(url));
      assert(blocks.some(url=>url.includes(part))&&blocks.length<5,'Unexpected repair downloads '+blocks.length);
-     console.log('Damaged cache repaired, parts downloaded',blocks.length);
+     assert.equal(requests.filter(url=>url.includes('campus-v34/zhicheng.bin')).length,1);
+     console.log('Damaged cache repaired, base parts downloaded',blocks.length,'and one building update');
    }
    if(local){
      await p.goto(root+'check-v21.html');await click('#check');
      await p.waitForFunction(()=>!document.querySelector('#check').disabled);
-     assert((await p.inputValue('#result')).includes('四项资源和基础 3D 检查都已通过'));
+     assert((await p.inputValue('#result')).includes('五项资源和基础 3D 检查都已通过'));
    }
    assert.deepEqual(errors,[]);
    console.log(mobile?'Mobile':'Desktop','OK, travelled',at,'m');

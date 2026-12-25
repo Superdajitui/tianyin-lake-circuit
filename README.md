@@ -1,12 +1,14 @@
 # 南京工程学院 · 江宁校区三维导览
 
-[进入校园](https://superdajitui.github.io/tianyin-lake-circuit/?v=34) · [设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=34)
+[进入校园](https://superdajitui.github.io/tianyin-lake-circuit/?v=34.1) · [设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=34.1)
 
-首页展示学海湾与南馆。校园首帧就绪后，选择「自由浏览」或「天印湖街道赛」。两种模式共用同一份 V33 三维校园和天空。
+首页展示学海湾与南馆。校园首帧就绪后，选择「自由浏览」或「天印湖街道赛」。两种模式共用同一份 V34 三维校园和天空。
 
 ## 自由浏览
 
 从「校园地标」选择教学、生活、运动与湖畔的 16 个地点。每处只有一个全景机位。左键旋转，右键拖动平移，滚轮朝光标缩放。触屏支持单指旋转、双指平移和缩放。右侧按钮可查看全校或回到初始视角，点击左上角校名返回首页。
+
+选择「至诚苑经管楼」可俯看两翼、中庭和连廊。后排四层楼体按卫星屋面轮廓补齐，进深估算约 16.8 米。可查看[经管楼渲染图](source/njit34/zhicheng.webp)或在 Blender 工程中打开第 114 帧。
 
 ## 天印湖街道赛
 
@@ -22,8 +24,8 @@
 
 在仓库根目录执行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地校园](http://127.0.0.1:8000/)。需要支持 WebGL 2 的浏览器。
 
-- [校园模型与 Blender 工程](source/njit33/README.md) 包含 V33 原始建模记录与还原方法。历史机位编号用于模型核对。
-- [网页与路线构建、验证方法](source/njit34/README.md) 说明按需加载、路面高程、围栏碰撞与回归测试。
+- [还原 NJIT-34.glb 和 NJIT-34.blend](source/njit34/README.md) 也介绍了经管楼建模、按需加载、路面高程、围栏碰撞与回归测试。
+- [校园底模建模记录](source/njit33/README.md) 保留原始建筑与历史机位的核对方法。
 - [建模和驾驶开发历史](https://github.com/Superdajitui/tianyin-lake-circuit/blob/c6018254e6120718534da86fd8e6e46bad6a0d48/README.md) 保留此前各次的调整说明。
 
 ## 数据与许可

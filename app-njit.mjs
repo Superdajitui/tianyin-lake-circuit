@@ -1,9 +1,9 @@
 import './boot-compat-v21.js?v=21';
-import {loadCampus33} from './campus-v33.mjs?r=2';
+import {loadCampus34} from './campus-v33.mjs?r=3';
 import {downloadJSON} from './boot-transport-v214.mjs';
 import {requireStages,StageFailure} from './boot-stages-v214.mjs';
 import {startupReport,startupProgress} from './startup-diagnostics-v214.mjs';
-import {orbit,activateOrbit,setOrbitViewport,browseCameraDistance,orbitZoom,orbitMove} from './orbit-njit.mjs';
+import {orbit,activateOrbit,setOrbitViewport,browseCameraDistance,orbitZoom,orbitMove} from './orbit-njit.mjs?r=2';
 import {batchCampus,skyDome} from './scene-njit.mjs';
 
 const $=id=>document.getElementById(id);
@@ -107,7 +107,7 @@ async function createCampus(){
  sun.position.set(445,620,510);
  scene.add(amb,sun,sky);
  showProgress(7,'正在加载校园建筑与湖景…');
- const ready=await requireStages({'江宁校区':()=>loadCampus33(T,loader)},undefined,{idleMs:75000,hardMs:900000},'校园模型');
+ const ready=await requireStages({'江宁校区':()=>loadCampus34(T,loader)},undefined,{idleMs:75000,hardMs:900000},'校园模型');
  clearInterval(timer);
  const campus=ready['江宁校区'];
  showProgress(86,'正在整理校园街区…');
@@ -185,7 +185,7 @@ async function createCampus(){
  const gl=renderer.getContext();
  if(problem||gl.isContextLost()||gl.getError()===gl.OUT_OF_MEMORY)
    throw new StageFailure('校园首帧绘制失败');
- document.body.dataset.campus='v33';
+ document.body.dataset.campus='v34';
  return {T,scene,camera,renderer,loader,drawCampus,raceView,resize,resized};
 }
 
@@ -245,7 +245,7 @@ async function main(){
  mark('正在启动校园导览');
  timer=setInterval(()=>{
    const s=startupProgress();
-   const fraction=Math.min(1,Math.max(s.bytes/23864410,(s.verified+s.cached)/75));
+   const fraction=Math.min(1,Math.max(s.bytes/23994860,(s.verified+s.cached)/76));
    if(fraction>0)showProgress(7+fraction*74,fraction>=.999?'正在展开校园模型…':null);
  },240);
  try{

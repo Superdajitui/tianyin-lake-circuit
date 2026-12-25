@@ -1,23 +1,31 @@
 """Reopen and verify the local GLB. Run in the dedicated, empty or factory Blender session."""
 from pathlib import Path
-import bpy, json, hashlib, math, gzip
+import bpy, json, hashlib, math, gzip, sys
 from mathutils import Vector
 
 root=Path(__file__).resolve().parents[2]
 manifest=root/'assets/campus-v33/manifest.json'
 data=json.loads(manifest.read_text())
-glb=root/'NJIT-33.glb'
-output=root/'NJIT-33.blend'
+updated='--njit34' in sys.argv
+version=34 if updated else 33
+glb=root/f'NJIT-{version}.glb'
+output=root/f'NJIT-{version}.blend'
+if updated:
+    sys.path.insert(0,str(root/'source/njit34'))
+    import unpack,zhicheng
+    assert unpack.assemble()==glb.read_bytes()
+    data.update(json.loads((unpack.FOLDER/'manifest.json').read_text()))
+else:
+    assert gzip.decompress(b''.join((manifest.parent/name).read_bytes() for name,size in data['parts']))==glb.read_bytes()
 assert hashlib.sha256(glb.read_bytes()).hexdigest()==data['sha256']
-assert gzip.decompress(b''.join((manifest.parent/name).read_bytes() for name,size in data['parts']))==glb.read_bytes()
 scene=bpy.context.scene
 # Do not clear unrelated work in an interactive Blender session.
 assert (not bpy.data.filepath and {o.name for o in scene.objects}<={'Cube','Camera','Light'}) or (
-       bpy.data.filepath==str(output) and scene.get('campus33_owned')==True)
+       bpy.data.filepath==str(output) and scene.get(f'campus{version}_owned')==True)
 for ob in list(scene.objects):bpy.data.objects.remove(ob,do_unlink=True)
 for collection in list(bpy.data.collections):bpy.data.collections.remove(collection)
 bpy.data.orphans_purge(do_recursive=True)
-scene['campus33_owned']=True
+scene[f'campus{version}_owned']=True
 assert 'FINISHED' in bpy.ops.import_scene.gltf(filepath=str(glb),merge_vertices=False)
 scene.unit_settings.system='METRIC'
 scene.unit_settings.length_unit='METERS'
@@ -27,7 +35,7 @@ assert {'CY_Library_Stacks','Faculty','CY_Xuehai_Seminar','Residence','Terrain',
         'CY_Bay_Atrium','CY_Design_bone','CY_Square_Paving'}<=names,sorted(names)[:8]
 assert all(any(n.startswith('CY_Gate%d_'%j) for n in names) for j in range(1,6))
 assert sum(len(o.data.polygons) for o in objects)==data['triangles']
-assert data['ringClosed'] and data['gateCount']==5 and data['version']==33
+assert data['ringClosed'] and data['gateCount']==5 and data['version']==version
 # Verify the imported coordinates, including the east/north conversion from glTF.
 def extent(key):
     vs=[o.matrix_world@Vector(p) for o in objects if o.name.startswith('CY_'+key+'_') for p in o.bound_box]
@@ -216,6 +224,7 @@ def hits(group,origin,vector,length):
         if obj.ray_cast(inv@Vector(origin),inv.to_3x3()@Vector(vector),distance=length)[0]:
             found.add(n)
     return found
+if updated:zhicheng.audit(elevation,hits)
 for z in (2.93,4,5.56):
     for y in (259.4,262.9,266.2):
         assert not hits('Skywalk',(-23.1,y,z),(1,0,0),15.2)
@@ -509,7 +518,7 @@ for o in objects:
 for ob in list(scene.objects):
     if ob.type=='EMPTY' and not ob.children:bpy.data.objects.remove(ob,do_unlink=True)
 scene['map_credit']='© OpenStreetMap contributors, ODbL 1.0'
-scene['model_source']='NJIT V33 · Jiangning · 118.877° E 31.9248° N · elevations and architectural details are estimates'
+scene['model_source']=f'NJIT V{version} · Jiangning · 118.877° E 31.9248° N · elevations and architectural details are estimates'
 scene['web_sha256']=data['sha256']
 scene['ring_length_m']=data['ringMetres']
 scene['camera_help']='时间轴标记可切换视角，1 全校，2 学海湾，3 萃园，4 图书馆，5 设计楼，6 体育中心，7 天印湖，8 教学楼，9 至 13 校门，14 映天路俯视，15 体育公园俯视，16 跑道望主馆，17 西看台，18 坡道，19 看台背面'
@@ -653,6 +662,8 @@ survey=[
     ('工程训练中心 · 四层楼与前廊',(-48.17,260.7,86.26),(-217.3,260.5,10.74),29.76),
     ('学海苑 · 三馆连廊俯视',(-15.5,234.3,138.6),(-15.5,269.17,6.64),22.88),
 ]
+if updated:
+    survey.append(('至诚苑经管楼 · 后排楼体与中庭',(-296,-263,112),(-368,-170,8),25.8))
 for i,(name,p,q,lens) in enumerate(survey,57):
     camera('%02d %s'%(i,name),p,q,lens)
     scene['camera_help']+='，%d %s'%(i,name)
@@ -733,9 +744,10 @@ for i,(y,z,size,energy) in enumerate([(182.65,14.31,6.6,690),(189.64,10.78,3.13,
     lamp.color=(1,.94,.84)
     lamp.size=size
     ob.hide_set(True)
-scene.frame_set(102)
-scene.camera=next(m.camera for m in scene.timeline_markers if m.frame==102)
-assert scene.camera.name.startswith('102 ')
+initial=114 if updated else 102
+scene.frame_set(initial)
+scene.camera=next(m.camera for m in scene.timeline_markers if m.frame==initial)
+assert scene.camera.name.startswith(f'{initial} ')
 scene.render.engine='CYCLES';scene.cycles.samples=24;scene.cycles.use_denoising=True
 scene.render.resolution_x=1920;scene.render.resolution_y=1200;scene.render.resolution_percentage=100
 scene.view_settings.view_transform='AgX'
@@ -750,7 +762,7 @@ for screen in bpy.data.screens:
         s.use_local_camera=False
         s.camera=scene.camera
         v=s.region_3d
-        v.view_location=Vector((-15.5,187.68,7.37))
+        v.view_location=Vector((-368,-170,8) if updated else (-15.5,187.68,7.37))
         v.view_distance=(scene.camera.location-v.view_location).length
         v.view_rotation=scene.camera.rotation_euler.to_quaternion()
         v.view_perspective='CAMERA'
@@ -758,9 +770,10 @@ for screen in bpy.data.screens:
         v.view_camera_offset=(0,0)
 guide=bpy.data.texts.get('00  校园模型验收指引') or bpy.data.texts.new('00  校园模型验收指引')
 guide.clear()
-guide.write('南京工程学院江宁校区   /   V33 实拍校正\n\n')
+guide.write(f'南京工程学院江宁校区   /   V{version}\n\n')
 guide.write('在时间轴的当前帧输入编号即可切换视角。小键盘 0 进入或退出相机视图。\n')
-guide.write('默认打开第 102 帧。南馆中央廊道在二层，向南下到一楼。第 107 帧俯看楼梯，第 108 帧看侧面，第 109 帧看二层入口。第 110、113 帧看长廊对位，第 111 帧看钟亭围栏，第 106、112 帧看工程训练中心后排四层楼房。第 57、74 帧南向朝上，第 76、77、86 帧北向朝上。第 21 和 56 帧为同机位日夜景，F12 可查看灯光。\n\n')
+guide.write('默认打开第 114 帧，查看经管楼后排与中庭。' if updated else '默认打开第 102 帧。')
+guide.write('南馆中央廊道在二层，向南下到一楼。第 107 帧俯看楼梯，第 108 帧看侧面，第 109 帧看二层入口。第 110、113 帧看长廊对位，第 111 帧看钟亭围栏，第 106、112 帧看工程训练中心后排四层楼房。第 57、74 帧南向朝上，第 76、77、86 帧北向朝上。第 21 和 56 帧为同机位日夜景，F12 可查看灯光。\n\n')
 for m in sorted(scene.timeline_markers,key=lambda m:m.frame):
     guide.write(m.name+'\n')
 guide.write('\n位置、高程和细部根据实拍及地图估算。© OpenStreetMap contributors · ODbL 1.0\n')
@@ -768,5 +781,5 @@ bpy.ops.file.pack_all()
 assert all(img.packed_file for img in bpy.data.images if img.source=='FILE' and img.users>0)
 bpy.ops.wm.save_as_mainfile(filepath=str(output),compress=True)
 data.update(blender=bpy.app.version_string,mesh_count=len(objects),views=len(scene.timeline_markers))
-manifest.write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')
-print('NJIT33 audited',len(objects),len(groups),len(scene.timeline_markers),output.stat().st_size)
+if not updated:manifest.write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')
+print(f'NJIT{version} audited',len(objects),len(groups),len(scene.timeline_markers),output.stat().st_size)

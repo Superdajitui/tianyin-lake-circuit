@@ -1,4 +1,4 @@
-"""Bake a closed, graded street circuit from the actual V33 road splines and GLB."""
+"""Bake a closed, graded street circuit from the V33 roads and V34 campus GLB."""
 import sys, json, struct, hashlib, math
 from pathlib import Path
 
@@ -93,8 +93,8 @@ def smooth_loop(pts):
     return result
 
 def glb():
-    data=(ROOT/'NJIT-33.glb').read_bytes()
-    manifest=json.loads((ROOT/'assets/campus-v33/manifest.json').read_text())
+    data=(ROOT/'NJIT-34.glb').read_bytes()
+    manifest=json.loads((ROOT/'assets/campus-v34/manifest.json').read_text())
     assert hashlib.sha256(data).hexdigest()==manifest['sha256']
     end=20+struct.unpack_from('<I',data,12)[0]
     doc=json.loads(data[20:end])

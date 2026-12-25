@@ -1,0 +1,10 @@
+{
+  "version": 34,
+  "baseSHA256": "11e914e4269ffda2072994525f6d62d0cda7bdc6a20ec38309d59958f8d129a5",
+  "sha256": "131cdc70ac9b4be50303558fe297bc6b8d1246a69cf452fa8880affb3d59e001",
+  "unpackedBytes": 64501320,
+  "triangles": 1691289,
+  "patchBytes": 130450,
+  "patchSHA256": "d7f168c591d333d736dcb105348636b1cdc08b1a3a47b0eda5fee6bb7bcec595",
+  "editBytes": 800224
+}

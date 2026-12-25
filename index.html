@@ -6,7 +6,8 @@
 <meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="theme-color" content="#09151c">
 <link rel="icon" href="data:,">
-<title>天印湖街道赛 | 校园 V33</title>
+<title>南京工程学院 · 江宁校区三维导览</title>
+<link rel="preload" href="jiangning.webp" as="image">
 <script>
 try {
   const address = new URL(location.href);
@@ -17,33 +18,25 @@ try {
   }
 } catch (_) {}
 </script>
-<meta name="description" content="南京工程学院天印湖环线，小型方程式驾驶模拟与校园导览。">
+<meta name="description" content="在南京工程学院江宁校区的三维校园中自由浏览教学楼、图书馆、体育场与天印湖。">
 <link rel="stylesheet" href="screen-v19.css?v=19">
-<link rel="stylesheet" href="broadcast.css?v=9">
-<link rel="stylesheet" href="experience.css?v=13">
 <link rel="stylesheet" href="touch-v19.css?v=19">
 <link rel="stylesheet" href="race-hud-v14.css?v=14">
-<link rel="stylesheet" href="load-screen-v25.css">
 <link rel="stylesheet" href="startup-report-v214.css">
 <link rel="stylesheet" href="race-hud-v218.css">
 <script defer src="boot-compat-v21.js?v=21"></script>
 <link rel="stylesheet" href="browse-viewport-v224.css">
 <link rel="stylesheet" href="race-lap-pair-v229.css">
 <link rel="stylesheet" href="race-pause-v2210.css">
-<style>
-#welcome-note:empty {display:none}
-#campus-landmark {font:700 .83rem system-ui; color:#e3efe9; background:#10212bed; padding:0 7px; border:1px solid #527275; border-radius:8px; height:42px; max-width:8.2em; cursor:pointer}
-#campus-landmark:focus-visible {outline:2px solid #b3d69a}
-@media(max-width:570px){#campus-landmark{font-size:.78rem;max-width:7.8em}.experience-tools .browse-buttons{gap:3px}}
-</style>
+<link rel="stylesheet" href="njit.css">
 </head>
 <body data-ready="loading" data-mode="map" data-phase="loading">
 <main id="app">
-  <div class="viewport" id="viewport" aria-label="赛道画面"></div>
+  <div class="viewport" id="viewport" aria-label="南京工程学院三维校园"></div>
   <div class="vignette" aria-hidden="true"></div>
   <div id="speed-wash" aria-hidden="true"></div>
   <header class="site-head">
-    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><div><span class="overline">TIAN YIN LAKE <em>/</em> 校园 V33</span><h1>天印湖街道赛</h1></div></div>
+    <div class="identity"><div><span class="overline">南京工程学院 · 江宁校区</span><strong>天印湖街道赛</strong></div></div>
     <div id="race-actions" class="race-actions" aria-label="驾驶操作" hidden>
       <button type="button" id="reset">复位</button>
       <button type="button" id="race-pause" aria-keyshortcuts="P Escape" aria-pressed="false" title="P / Esc · START / Options">暂停</button>
@@ -93,171 +86,79 @@ try {
       <span class="joy-knob" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="m10 9 4-4 4 4m-8 10 4 4 4-4M9 14h10"/></svg></span>
     </div>
   </section>
-  <footer><span id="campus-state" role="status">赛道加载中…</span><span class="footer-status-separator"> · </span>仅供模拟 · <a class="geo-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></footer>
-  <section class="welcome" id="welcome" aria-label="赛道加载">
-    <div class="welcome-card">
-      <div class="overline">天印湖街道赛 · 校园 V33</div>
-      <h2>赛道，<br>即将揭晓。</h2>
-      <p id="welcome-lead">道路、建筑、周边景色和赛车全部就绪后进入。</p>
-      <progress id="load-progress" aria-label="场景准备进度" max="1" value="0"></progress>
-      <p id="load-status" role="status">正在读取赛道…</p>
-      <p id="network-load-progress" hidden></p>
-      <button type="button" id="start" disabled>准备中…</button>
-      <a id="open-device-check" href="check-v21.html?v=33">设备检测</a>
-      <details id="boot-details" hidden><summary>加载详情</summary><textarea id="boot-report" aria-label="加载报告" readonly rows="6"></textarea><button id="copy-boot-report" type="button">复制加载报告</button><span id="copy-boot-status" role="status"></span></details>
-      <small id="welcome-note"></small>
+  <footer>校园模拟 · <a class="geo-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></footer>
+  <div id="entrance">
+    <div class="school-label"><svg class="emblem" aria-hidden="true" viewBox="0 0 60 52" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.3"><path d="M3 36V16l16 4V8h6v29m10 0V8h6v12l16-4v20M7 22l12 3v11M41 36V25l12-3M25 15h10m-10 5h10M1 40q7-3 14 0t14 0 14 0 15 0M8 46q5-2 10 0t10 0 10 0 11 0"/><path d="M9 28v7m5-6v7m32-7v7m5-8v7"/></svg><span>江宁校区<small>JIANGNING CAMPUS</small></span></div>
+    <div class="entry-main">
+      <h1>南京工程学院</h1>
+      <div class="english" lang="en">Nanjing Institute of Technology</div>
+      <section id="welcome" aria-label="校园加载">
+        <div class="load-line"><span id="load-status" role="status">正在准备校园全景…</span><b id="percent">0%</b></div>
+        <progress id="load-progress" aria-label="校园准备进度" max="100" value="0"></progress>
+        <p id="welcome-note"></p>
+        <button type="button" id="start" hidden>重试加载</button>
+        <details id="boot-details" hidden><summary>加载详情</summary><textarea id="boot-report" aria-label="加载报告" readonly rows="6"></textarea><button id="copy-boot-report" type="button">复制加载报告</button><span id="copy-boot-status" role="status"></span></details>
+      </section>
+      <section id="experience-choice" aria-label="选择体验方式" hidden>
+        <button type="button" id="choose-browse"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m16.6 7.4-2.9 6.3-6.3 2.9 2.9-6.3z"/></svg>自由浏览<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+        <button type="button" id="choose-drive"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4c6-4 9 4 15 0v11c-6 4-9-4-15 0"/> <path d="M10 3.6v10.6m5-8.5v10.6M5 9.5c6-4 9 4 15 0"/></svg>天印湖街道赛<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </section>
+    </div>
+    <div class="entry-foot"><span>南京 · 弘景大道 1 号</span><a id="open-device-check" href="check-v21.html?v=34">设备检测</a></div>
+  </div>
+  <section id="brief" hidden aria-label="赛道讲解">
+    <button type="button" id="cancel-race"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6 6-6-6 6-6"/></svg>返回</button>
+    <div class="race-sheet">
+      <div class="route-visual">
+        <canvas id="plan" width="1100" height="865" role="img" aria-label="赛道向西起跑，绕北区、图书馆、湖湾和东田径场后返回萃园"></canvas>
+        <div class="north-arrow">N<svg viewBox="0 0 16 22" aria-hidden="true"><path d="M8 0 16 22 8 17 0 22Z" fill="currentColor"/></svg></div>
+      </div>
+      <div class="race-info">
+        <div class="tier">南京工程学院 <span>／</span> 赛道指南</div>
+        <h2>天印湖街道赛</h2>
+        <p class="circuit-meta"><b id="brief-length">3.75 km</b> · 三个计时段 · 萃园起终点</p>
+        <div class="sector-guide" aria-label="选中赛段可高亮路线">
+          <button type="button" aria-pressed="false"><b>S1</b><span>北区四折<small>从萃园向西出发，穿过宿舍区，沿西环路转入横街。</small></span></button>
+          <button type="button" aria-pressed="false"><b>S2</b><span>图书馆与湖湾<small>绕小环岛南侧出弯，沿学海湾连续换向，贴湖向东。</small></span></button>
+          <button type="button" aria-pressed="false"><b>S3</b><span>三角岛与体育场<small>沿三角岛下沿回头，绕东田径场，从 4 号门内侧折返。</small></span></button>
+        </div>
+        <p id="race-status" role="status">正在加载路线…</p>
+        <progress id="race-progress" aria-label="赛道加载进度" max="100" value="0"></progress>
+        <button type="button" id="enter-drive" disabled>正在准备…</button>
+      </div>
     </div>
   </section>
-  <section id="broadcast-hud" class="broadcast-hud" aria-label="无声赛道介绍" hidden></section>
-  <section class="welcome choice" id="experience-choice" aria-label="选择体验方式" hidden>
-    <div class="welcome-card choice-card">
-      <div class="overline">天印湖街道赛 · 南京工程学院 · 弘景大道 1 号</div>
-      <h2>现在，<br>你来选。</h2>
-      <p>转一转看看校园，或者直接驶上赛道。两种模式随时可以换。</p>
-      <div class="choice-buttons">
-        <button type="button" id="choose-drive">驶上赛道</button>
-        <button type="button" id="choose-browse">自由浏览校园</button>
-      </div>
-      <div class="choice-links">
-        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 贡献者 · ODbL</a>
-      </div>
+  <section class="experience-tools" aria-label="校园导览" hidden>
+    <div class="tour-bar">
+      <button type="button" id="back-home" aria-label="返回首页"><svg class="emblem" aria-hidden="true" viewBox="0 0 60 52" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.3"><path d="M3 36V16l16 4V8h6v29m10 0V8h6v12l16-4v20M7 22l12 3v11M41 36V25l12-3M25 15h10m-10 5h10M1 40q7-3 14 0t14 0 14 0 15 0M8 46q5-2 10 0t10 0 10 0 11 0"/><path d="M9 28v7m5-6v7m32-7v7m5-8v7"/></svg><span>南京工程学院</span></button>
+      <label class="places"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m16.6 7.4-2.9 6.3-6.3 2.9 2.9-6.3z"/></svg>
+        <select id="campus-landmark" aria-label="校园地标">
+          <option value="" disabled selected>校园地标</option>
+          <optgroup label="教学与科研">
+            <option value="teaching">学海苑</option><option value="library">逸夫图书馆</option>
+            <option value="art">艺设楼与文理楼</option><option value="westlabs">工程实践中心</option>
+            <option value="training">工程训练中心</option>
+            <option value="business">至诚苑</option><option value="info">至浩苑</option>
+            <option value="admin">行政中心</option>
+          </optgroup>
+          <optgroup label="校园生活">
+            <option value="plaza">萃园广场</option><option value="north">萃园宿舍</option><option value="east">润园生活区</option>
+          </optgroup>
+          <optgroup label="运动与湖畔">
+            <option value="gym">体育中心</option><option value="stadium">北田径场</option><option value="eastfield">东田径场</option>
+            <option value="bay">学海湾</option><option value="lake">天印湖</option>
+          </optgroup>
+        </select>
+      </label>
+      <button type="button" id="switch-experience"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4c6-4 9 4 15 0v11c-6 4-9-4-15 0"/> <path d="M10 3.6v10.6m5-8.5v10.6M5 9.5c6-4 9 4 15 0"/></svg>赛道</button>
     </div>
-  </section>
-  <section class="experience-tools" aria-label="体验控制" hidden inert>
     <div class="browse-buttons">
-      <button type="button" data-orbit="out" aria-label="缩小">−</button>
       <button type="button" data-orbit="in" aria-label="放大">＋</button>
-      <button type="button" data-orbit="home">回到校园</button><button type="button" data-orbit="region">全校俯瞰</button>
+      <button type="button" data-orbit="out" aria-label="缩小">−</button>
+      <button type="button" data-orbit="region" aria-label="全校俯瞰" title="全校俯瞰"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button type="button" data-orbit="home" aria-label="初始视角" title="初始视角"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg></button>
     </div>
-    <select id="campus-landmark" aria-label="定位校园地标">
-      <option value="" disabled selected>校园地标</option>
-      <optgroup label="V33 · 本次修改">
-        <option value="southstair">南馆 · 一楼望二层中央连廊</option>
-        <option value="southdown">南馆 · 二楼向南下楼</option>
-        <option value="southside">南馆 · 二层连廊侧面</option>
-        <option value="southlink">南馆 · 二楼走廊与入口</option>
-        <option value="hallaxis">学海苑 · 东西馆长廊门对位</option>
-        <option value="hallplan">学海苑 · 三馆连廊俯视</option>
-        <option value="bellrails">钟亭 · 楼梯平台围栏</option>
-        <option value="trainingplan">工程训练中心 · 四层楼与前廊</option>
-        <option value="trainingback">工程训练中心 · 后排四层楼房</option>
-      </optgroup>
-      <optgroup label="实拍校对">
-        <option value="gymfront">体育中心 · 正面与东侧平台</option>
-        <option value="gymturn">体育中心 · 东侧台阶转角</option>
-        <option value="classaxis">学海苑 · 北入口红墙</option>
-        <option value="classtower">学海苑 · 教学楼端塔</option>
-        <option value="classwalk">东馆 · 二层连廊</option>
-        <option value="bellopen">钟亭 · 底层架空</option>
-        <option value="training">工程训练中心 · 前排一层敞廊</option>
-        <option value="northstair">萃园一食堂 · 南立面外梯</option>
-        <option value="energy">能源与动力工程学院 · 侧门</option>
-        <option value="northcourt">萃园四幢 · 内院</option>
-        <option value="eastcourt">润园三幢 · 内院</option>
-        <option value="southwalk">南馆 · 西侧敞廊</option>
-        <option value="bayfront">南馆 · 临湖门廊</option>
-        <option value="southcourt">南馆 · 中庭三廊</option>
-      </optgroup>
-      <optgroup label="萃园与至馨苑">
-        <option value="plaza">萃园广场俯瞰</option>
-        <option value="crossing">学海路路口</option>
-        <option value="zhixin">至馨苑综合服务楼</option>
-        <option value="dining">萃园一食堂</option>
-        <option value="gallery">食堂连廊</option>
-        <option value="parcel">快递服务中心</option>
-        <option value="north12">萃园 12 号楼 · 内院</option>
-        <option value="nstreet">至馨苑 · 北侧商街</option>
-        <option value="cuidining">萃园二食堂</option>
-      </optgroup>
-      <optgroup label="教学与文化">
-        <option value="teaching">学海苑 · 中轴台阶</option>
-        <option value="courts">学海苑 · 东西馆</option>
-        <option value="bay">学海湾 · 湖面倒影</option>
-        <option value="terrace">南馆 · 临水台阶</option>
-        <option value="library">逸夫图书馆俯瞰</option>
-        <option value="stacks">图书馆 · 西南门大楼梯</option>
-        <option value="libne">图书馆 · 东北门大楼梯</option>
-        <option value="libnw">图书馆 · 西北双花窗楼梯</option>
-        <option value="libse">图书馆 · 东南临湖入口</option>
-        <option value="design">至美苑 · 设计楼</option>
-        <option value="art">艺设楼与文理楼</option>
-        <option value="bridge">南馆南侧 · 学海路桥</option>
-        <option value="underbridge">南馆桥 · 水面视角</option>
-        <option value="business">至诚苑 · 经管楼</option>
-        <option value="info">至浩苑 · 信息楼</option>
-        <option value="wenli">至和苑 · 文理楼西入口</option>
-        <option value="wenlisouth">文理楼 · 朝南望天印湖</option>
-        <option value="wenliwest">文理楼 · 朝西看两翼</option>
-        <option value="civil">文理楼 · 建筑工程学院入口</option>
-        <option value="artfront">艺术与设计学院 · 北立面</option>
-        <option value="artstep">艺术与设计学院 · 西端楼梯</option>
-        <option value="artdrive">艺术与设计学院 · 车库坡道</option>
-        <option value="artsite">艺术与设计学院 · 文理楼对照</option>
-        <option value="westlabs">至行苑 · 工程实践中心</option>
-        <option value="solar">至行苑 · 04、05 号楼光伏屋面</option>
-        <option value="eng6">至行苑 · 06 号楼与内院</option>
-        <option value="baselab">至真苑 · 基础实验中心</option>
-        <option value="labhill">基础实验楼 · 林荫坡道</option>
-        <option value="skywalk">学海苑 · 架空连廊</option>
-        <option value="skyplan">学海苑 · 南馆直廊俯视</option>
-        <option value="bellside">学海苑 · 横廊与钟亭侧面</option>
-        <option value="southhall">南馆 · 双塔入口</option>
-        <option value="bellsteps">学海苑 · 钟亭大台阶</option>
-        <option value="bell">学海苑 · 悬钟与天窗</option>
-        <option value="classwest">西馆 · A、B 楼</option>
-        <option value="linkwest">西馆 · 内侧步道与外侧四层廊</option>
-        <option value="classeast">东馆 · B、C 楼</option>
-        <option value="linkeast">东馆 · 内侧步道与外侧四层廊</option>
-        <option value="portico">教学楼 · 柱廊与坡道</option>
-        <option value="skynight">学海苑 · 方亭夜景</option>
-        <option value="admin">至勤苑 · 行政中心</option>
-      </optgroup>
-      <optgroup label="体育与湖畔">
-        <option value="sportsplan">体育公园 · 北向俯视</option>
-        <option value="gym">天健苑 · 体育中心</option>
-        <option value="arenanorth">体育中心 · 北田径场侧</option>
-        <option value="arenasouth">体育中心 · 四号门侧</option>
-        <option value="arena">体育中心 · 南侧大台阶</option>
-        <option value="annex">体育中心 · 副馆连廊</option>
-        <option value="trackside">跑道望体育中心</option>
-        <option value="stadium">中心体育场 · 西看台</option>
-        <option value="stands">西看台 · 彩色座席</option>
-        <option value="standfront">西看台 · 正面全景</option>
-        <option value="ribs">西看台 · 南坡与弧顶</option>
-        <option value="backstand">西看台 · 南北高差</option>
-        <option value="monitor">西看台 · 体质监测中心</option>
-        <option value="pavilion">北田径场 · 红砖广场</option>
-        <option value="lakeplan">映天路 · 北向俯视</option>
-        <option value="causeway">映天路 · 南段双园</option>
-        <option value="promenade">湖堤林荫道</option>
-      </optgroup>
-      <optgroup label="校门与外围道路">
-        <option value="gate1">1 号门 · 南侧</option>
-        <option value="gate2">2 号门 · 西南侧</option>
-        <option value="gate3">3 号门 · 日晖路西段</option>
-        <option value="gate4">4 号门 · 日晖路东段</option>
-        <option value="trackbank">四号门 · 球场台阶</option>
-        <option value="trackfork">四号门 · 岔路高差</option>
-        <option value="gate5">5 号门 · 东侧</option>
-        <option value="lakecourt">5 号门 · 湖畔三栋</option>
-        <option value="lakeroofs">5 号门 · 湖畔院落俯视</option>
-        <option value="eastroads">5 号门 · 湖畔路口俯瞰</option>
-        <option value="eastbend">5 号门 · 宿舍区支路</option>
-        <option value="ring">弘景大道与围墙</option>
-      </optgroup>
-      <optgroup label="学生生活区">
-        <option value="north">萃园宿舍</option>
-        <option value="east">润园宿舍</option>
-        <option value="runone">润园一食堂</option>
-        <option value="runtwo">润园二食堂</option>
-        <option value="runangle">润园二食堂 · 转角全景</option>
-        <option value="runpair">润园 · 东区双食堂</option>
-        <option value="shops">润园小吃街与水塘</option>
-        <option value="clinic">门诊部 · 台地</option>
-      </optgroup>
-    </select>
-    <button type="button" id="switch-experience">自由浏览校园</button>
-    <p id="browse-hints">拖动查看校园 · 双指或滚轮缩放 · © OpenStreetMap 贡献者</p>
+    <p id="browse-hints">单指旋转 · 双指平移或缩放</p>
   </section>
   <dialog id="gamepad-check" aria-labelledby="gamepad-title">
     <header class="pad-check-head"><div><div class="overline">CONTROLLER / INPUT</div><h2 id="gamepad-title">手柄输入检测</h2></div><button id="gamepad-close" type="button" aria-label="关闭检测">关闭</button></header>
@@ -272,8 +173,8 @@ try {
     </table>
     <p>检测时赛车暂停。左摇杆轻推时细调，推到底为满舵；负值向左、正值向右。油门和刹车仍按扳机行程等比例响应。</p>
   </dialog>
-  <noscript><p class="notice">请开启 JavaScript 后运行驾驶模拟。</p></noscript>
+  <noscript><p class="notice">请开启 JavaScript 后浏览校园。</p></noscript>
 </main>
-<script type="module" src="app-campus-v33.mjs?r=2"></script>
+<script type="module" src="app-njit.mjs"></script>
 </body>
 </html>

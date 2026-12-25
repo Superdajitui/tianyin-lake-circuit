@@ -1,0 +1,160 @@
+/* Jiangning campus. The original race HUD is scoped to the driving phase. */
+:root{--pine:#123b3b;--linen:#fffdf5;--mist:#c1d8d6}
+#app [hidden],body:not([data-phase=drive]) #app>:is(.site-head,.telemetry,.speedometer,.touch,.race-instruments,.notice,#speed-wash),
+body:not([data-phase=drive]):not([data-phase=browse]) #app>footer{display:none!important}
+#app{min-height:0;background:#cfe5ee}
+#app svg{width:21px;height:21px;flex:none}
+body:not([data-phase=drive]) .vignette{display:none}
+#app button:focus-visible,#app select:focus-visible,#app a:focus-visible{outline:3px solid #f9c871;outline-offset:4px}
+#app>.site-head .identity{font-size:clamp(16px,2.1vw,25px);text-shadow:0 2px 7px #071121}
+#app>.site-head .identity strong{display:block}
+#app>.site-head .identity .overline{color:white;font-size:10px}
+#entrance,#brief{position:absolute;inset:0;z-index:10;overflow:auto;overscroll-behavior:contain;isolation:isolate}
+#entrance{color:#113e45;background:
+ linear-gradient(180deg,#f5fafc9c,#fff9e814 35%,transparent 53%,#092c3477 76%,#07282ee8),
+ #c7e4ef url(jiangning.webp) center 48%/cover no-repeat;
+ --margin:max(24px,4.5vw);--foot:max(22px,env(safe-area-inset-bottom))}
+.school-label{position:absolute;top:max(28px,calc(env(safe-area-inset-top) + 13px));left:max(var(--margin),env(safe-area-inset-left));display:flex;gap:13px;align-items:center}
+#app .school-label .emblem{width:48px;height:45px}
+.school-label span{display:grid;gap:3px;font-size:17px;letter-spacing:.22em;font-weight:750}
+.school-label small{font-size:9px;letter-spacing:.13em;font-weight:700}
+.entry-main{text-align:center}
+.entry-main h1{margin:0;padding:11vh 0 0 .12em;padding-top:11dvh;letter-spacing:.12em;
+ font:700 min(6.9vw,9.8vh,104px)/1.26 "STKaiti","KaiTi","Noto Serif SC","Songti SC","SimSun",serif;
+ text-shadow:0 1px 19px #effbff80}
+.english{display:flex;gap:18px;align-items:center;justify-content:center;
+ font:550 min(1.22vw,1.95vh,19px)/1.4 Georgia,serif;text-transform:uppercase;letter-spacing:.21em;margin-top:1.1vh}
+.english:before,.english:after{content:"";width:3.2em;height:1px;background:#517876b8}
+.entry-foot{position:absolute;inset:auto max(var(--margin),env(safe-area-inset-right)) var(--foot) max(var(--margin),env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.08em;color:#edf9f7}
+.entry-foot a{color:inherit;padding:8px 0;text-underline-offset:5px;text-decoration-color:#ffffff70}
+#experience-choice,#welcome{position:absolute;left:50%;bottom:max(12%,calc(var(--foot) + 51px));transform:translateX(-50%);color:var(--linen);width:min(516px,88%)}
+#experience-choice{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#experience-choice button,#start,#enter-drive,#cancel-race,.tour-bar button,.places,.browse-buttons button{
+ display:flex;align-items:center;justify-content:center;gap:11px;border:1px solid #ffffff85;
+ border-radius:12px;background:#123438dc;box-shadow:0 6px 24px #02182123;color:var(--linen);font-weight:650}
+#experience-choice button{height:68px;padding:0 24px;font-size:18px;letter-spacing:.035em;transition:transform .2s,background .2s}
+#app #choose-browse,#app #enter-drive:not(:disabled){background:var(--linen);color:var(--pine);border-color:var(--linen)}
+#experience-choice button svg:last-child{width:18px;margin-left:auto}
+#experience-choice button svg:first-child{width:24px;height:24px}
+#welcome{text-align:left;width:min(444px,83%)}
+.load-line{display:flex;align-items:center;justify-content:space-between;font-size:15px;letter-spacing:.04em;font-weight:550;text-shadow:0 1px 5px #102537}
+#percent{font:600 16px/1.5 ui-monospace,monospace}
+#app progress{display:block;appearance:none;width:100%;height:5px;border:0;border-radius:12px;overflow:hidden;margin-top:13px;background:#c5dfdb4d;accent-color:#bde6dc}
+progress::-webkit-progress-bar{background:transparent}
+progress::-webkit-progress-value{background:#f6f8eb;transition:width .25s}
+progress::-moz-progress-bar{background:#f6f8eb}
+#welcome-note{font-size:13px}#welcome-note:empty{display:none}
+#start,#cancel-race{padding:10px 17px}
+body[data-ready=error] #welcome{max-height:70%;overflow:auto;bottom:64px;border-radius:14px;background:#0b222ef2;padding:20px}
+#boot-details{margin-top:14px;font-size:14px}
+#boot-details summary{cursor:pointer}
+#app .experience-tools{position:absolute;inset:0;pointer-events:none;z-index:4}
+.experience-tools>*{pointer-events:auto}
+body[data-phase=browse] #viewport{cursor:grab}
+body[data-phase=browse] #viewport:active{cursor:grabbing}
+.tour-bar,.browse-buttons{position:absolute;display:flex;gap:8px}
+.tour-bar{left:max(18px,env(safe-area-inset-left));top:max(18px,calc(env(safe-area-inset-top) + 8px));right:max(18px,env(safe-area-inset-right))}
+#app .tour-bar>*{height:46px;border-radius:10px;border-color:#d3eae479;background:#112f36eb;font-size:14px;padding:0 16px;gap:8px;white-space:nowrap}
+#app .tour-bar #switch-experience{margin-left:auto}
+#app .tour-bar .emblem{width:29px;height:28px;color:#b9e2d6}
+#app .tour-bar #back-home{font-size:16px;letter-spacing:.04em}
+.places{position:relative}
+#app .tour-bar .places{padding:0;min-width:0}
+#app .places svg{position:absolute;left:13px;pointer-events:none}
+#campus-landmark{padding:0 14px 0 41px;border:none;outline-offset:0;background:transparent;color:inherit;font:inherit;width:13.55em;max-width:100%;height:100%;cursor:pointer;text-overflow:ellipsis}
+#campus-landmark :is(option,optgroup){background:#16343a;color:white}
+.browse-buttons{right:max(18px,env(safe-area-inset-right));bottom:max(31px,calc(env(safe-area-inset-bottom) + 16px));flex-direction:column;gap:5px}
+.browse-buttons button{width:44px;height:44px;font:500 21px/1 system-ui;border-radius:10px}
+.browse-buttons button:disabled{opacity:.53;cursor:default}
+#browse-hints{pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));padding:8px 15px;background:#0b262ebf;color:white;white-space:nowrap;font-size:13px;border-radius:999px;margin:0}
+body[data-phase=browse] #app footer{bottom:max(8px,env(safe-area-inset-bottom));left:15px;background:#0b262ebf;color:#eef8f6;padding:4px 8px;border-radius:5px;font-size:10px}
+#brief{display:flex;flex-direction:column;background:radial-gradient(ellipse at 25% 35%,#173e46,#0b2029 58%,#081a20);padding:max(22px,env(safe-area-inset-top)) max(4.4vw,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(4.4vw,env(safe-area-inset-left));color:#f9f8ef}
+#cancel-race{align-self:start;background:transparent;padding:7px 10px;border:0;box-shadow:none;min-height:40px}
+.race-sheet{margin:auto;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(330px,1fr);width:min(1230px,100%);align-items:center;gap:5vw;padding:14px 0 4vh}
+.route-visual{position:relative;
+ background-image:linear-gradient(#cce6ee0b 1px,transparent 1px),linear-gradient(90deg,#cce6ee0b 1px,transparent 1px);
+ background-size:36px 36px;border:1px solid #dafffd24;border-radius:18px}
+#plan{width:100%;display:block;margin:0 auto}
+.north-arrow{position:absolute;right:5%;top:7%;display:grid;text-align:center;color:var(--mist);font:600 11px/1.6 system-ui}
+#app .north-arrow svg{width:14px;height:18px}
+.tier,.circuit-meta{color:var(--mist);font-size:14px;letter-spacing:.08em}
+.tier span{color:#78cfbc}
+.race-info h2{font-weight:720;font-size:clamp(32px,4vw,62px);letter-spacing:.02em;margin:.18em 0}
+.circuit-meta{margin:0 0 1.25em;letter-spacing:.03em}
+.sector-guide{display:grid;border-bottom:1px solid #c8e8e335}
+.sector-guide button{display:flex;text-align:left;align-items:baseline;padding:clamp(8px,1.55vh,19px) 6px;border:none;border-top:1px solid #c8e8e335;background:transparent;gap:16px;font-weight:670;font-size:17px;line-height:1.42}
+.sector-guide b{font:italic 800 19px system-ui;color:#ff9079}
+.sector-guide button:nth-child(2) b{color:#ffd884}
+.sector-guide button:nth-child(3) b{color:#67e4eb}
+.sector-guide small{display:block;color:#c1d1d1;font-weight:400;margin-top:4px;font-size:14px;line-height:1.56}
+.sector-guide button[aria-pressed=true]{background:#c3e7e215}
+#race-status{margin:18px 0 10px;font-size:13px;color:var(--mist)}
+#race-progress{margin-bottom:16px}
+#enter-drive{width:100%;min-height:53px;font-size:17px}
+#enter-drive:disabled{cursor:progress;opacity:.68}
+@media(hover:hover){
+ #app #experience-choice button:hover{transform:translateY(-3px)}
+ #app #choose-browse:hover,#app #enter-drive:not(:disabled):hover{background:#daf6ed}
+ #app #choose-drive:hover,.tour-bar button:hover,.browse-buttons button:enabled:hover{background:#1b4d50}
+ .sector-guide button:hover,#cancel-race:hover{background:#bce6e30d}
+}
+@media(prefers-reduced-motion:reduce){#experience-choice button{transition:none}}
+@media(max-width:780px){
+ #app .tour-bar>*{font-size:13px;padding:0 11px}
+ #back-home span{display:none}
+ .tour-bar{top:max(12px,env(safe-area-inset-top));left:max(11px,env(safe-area-inset-left));right:max(11px,env(safe-area-inset-right));gap:6px}
+ .browse-buttons{right:max(11px,env(safe-area-inset-right))}
+ #browse-hints{bottom:max(40px,calc(env(safe-area-inset-bottom) + 30px));font-size:12px}
+ body[data-phase=browse] #app footer{left:50%;transform:translateX(-50%);white-space:nowrap}
+}
+@media(max-width:342px){
+ #app .tour-bar .places svg{display:none}
+ #campus-landmark{padding-left:10px;padding-right:4px;min-width:0}
+ #app .tour-bar #switch-experience{padding:0 7px}
+}
+@media(max-width:780px) and (orientation:portrait){
+ #entrance{--margin:6vw;background-position:50% center}
+ .school-label{top:max(4.6vh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap;gap:9px}
+ .school-label span{font-size:14px;letter-spacing:.18em}.school-label small{font-size:7px}
+ #app .school-label .emblem{width:35px;height:33px}
+ .entry-main h1{padding-top:15.2dvh;font-size:min(12.2vw,7.9dvh);letter-spacing:.1em}
+ .english{font-size:clamp(9px,2.48vw,13px);gap:8px;letter-spacing:.145em}
+ .english:after,.english:before{width:1.8em}
+ #experience-choice{grid-template-columns:1fr;bottom:10.5%;gap:11px;width:min(78%,332px)}
+ #experience-choice button{height:clamp(48px,7.1dvh,62px);font-size:16px}
+ .entry-foot{font-size:11px}
+ .race-sheet{display:flex;flex-direction:column;padding:0;width:min(495px,100%);gap:12px}
+ #brief{padding: max(10px,env(safe-area-inset-top)) 6vw max(24px,env(safe-area-inset-bottom))}
+ .route-visual{width:min(100%,39dvh);border-radius:12px}
+ .race-info{width:100%}
+ .race-info h2{font-size:clamp(26px,4vh,36px);margin:.12em 0}
+ .tier,.circuit-meta{font-size:12px}.circuit-meta{margin-bottom:11px}
+ .sector-guide button{font-size:15px;padding:8px 2px;gap:12px}
+ .sector-guide small{font-size:13px;line-height:1.45;margin-top:2px}
+ #race-status{font-size:12px;margin:12px 0 8px}
+ #enter-drive{min-height:48px}
+}
+@media(min-aspect-ratio: 23/10) {
+ #entrance{background-position:50% 44%}
+ .entry-main h1{padding-top:5dvh}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #entrance{--foot:5px;--margin:3vw}
+ .school-label{top:15px;gap:7px}
+ #app .school-label .emblem{width:30px;height:29px}
+ .school-label span{font-size:13px}.school-label small{display:none}
+ #experience-choice,#welcome{bottom:13%;width:min(470px,82%)}
+ #experience-choice button{height:46px;font-size:15px}
+ .entry-main h1{padding-top:6dvh;font-size:10.1dvh}.english{font-size:10px}
+ .entry-foot{font-size:10px}
+ #brief{padding:8px 4vw 14px}
+ #cancel-race{position:absolute;top:4px;left:max(14px,env(safe-area-inset-left));font-size:13px;z-index:1}
+ .race-sheet{grid-template-columns:minmax(0,1fr) minmax(268px,1.1fr);gap:4vw;padding:0}
+ .route-visual{margin-top:30px;max-width:102dvh}
+ .tier{display:none}.circuit-meta{font-size:11px;margin-bottom:6px}
+ .race-info h2{font-size:23px}.sector-guide button{font-size:13px;padding:4px;gap:10px}
+ .sector-guide small{font-size:11px;line-height:1.35;margin-top:1px}.sector-guide b{font-size:14px}
+ #race-status{margin:8px 0;font-size:11px}#enter-drive{font-size:14px;min-height:42px}
+ #browse-hints{font-size:11px;bottom:9px}
+ body[data-phase=browse] #app footer{left:max(12px,env(safe-area-inset-left));transform:none}
+}

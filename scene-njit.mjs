@@ -1,0 +1,139 @@
+// V33's flat, opaque finishes share a shader. Sort their triangles into local
+// batches once so the GPU can discard whole blocks behind the camera.
+export function batchCampus(T,campus) {
+ const tiles=new Map(), inputs=[];
+ let biggest=0;
+ function bucket(x,z,solar){
+   const key=(Math.floor(x/132)+64)*512+Math.floor(z/132)*2+solar;
+   if(!tiles.has(key))tiles.set(key,{solar,n:0,w:0});
+   return tiles.get(key);
+ }
+ for(const mesh of campus.children.slice()){
+   const g=mesh.geometry,m=mesh.material;
+   if(!mesh.isMesh||m.map||!m.flatShading||!g.index||m.transparent)continue;
+   // Retain the source vertex IDs of individual trees used in the drive mask.
+   if(/^CY_(Bay|Clinic)_(bark|linden|fern|frond|olive|chalk|trunk|leaf|stalk|cypress)$/.test(mesh.name))continue;
+   const solar=Number(mesh.name.endsWith('_solar32'));
+   const pos=g.attributes.position.array,idx=g.index.array;
+   biggest=Math.max(biggest,pos.length/3);
+   const where=new Uint16Array(idx.length/3);
+   const local=[],ids=new Map();
+   for(let i=0;i<idx.length;i+=3){
+     const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
+     const x=(pos[a]+pos[b]+pos[c])/3,z=(pos[a+2]+pos[b+2]+pos[c+2])/3;
+     const cell=bucket(x,z,solar);
+     if(!ids.has(cell)){ids.set(cell,local.length);local.push(cell);}
+     where[i/3]=ids.get(cell);cell.n+=3;
+   }
+   inputs.push({mesh,pos,idx,where,local});
+ }
+ // Indexed vertices are reused within each tile. RGB bytes hold linear
+ // colours, without a normal buffer for the flat-shaded architectural meshes.
+ const owner=new Int32Array(biggest),mapped=new Uint32Array(biggest);
+ let next=0;
+ for(const {mesh,pos,idx,where,local} of inputs){
+   const color=mesh.material.color;
+   const r=Math.round(color.r*255),g=Math.round(color.g*255),b=Math.round(color.b*255);
+   for(const cell of local){
+     if(!cell.xyz){
+       cell.xyz=new Float32Array(cell.n*3);cell.rgb=new Uint8Array(cell.n*3);
+       cell.ix=cell.n<65536?new Uint16Array(cell.n):new Uint32Array(cell.n);
+       cell.count=0;
+     }
+     cell.tag=++next;
+   }
+   for(let i=0;i<idx.length;i++){
+     const cell=local[where[~~(i/3)]],j=idx[i];
+     if(owner[j]!==cell.tag){
+       const u=cell.count++,p=3*u,a=j*3;
+       owner[j]=cell.tag;mapped[j]=u;
+       cell.xyz[p]=pos[a];cell.xyz[p+1]=pos[a+1];cell.xyz[p+2]=pos[a+2];
+       cell.rgb[p]=r;cell.rgb[p+1]=g;cell.rgb[p+2]=b;
+     }
+     cell.ix[cell.w++]=mapped[j];
+   }
+   campus.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();
+ }
+ const mats=[.85,.29].map((roughness,i)=>new T.MeshStandardMaterial({
+   flatShading:true,vertexColors:true,side:T.DoubleSide,roughness,metalness:i?.31:0
+ }));
+ for(const [id,cell] of tiles){
+   const g=new T.BufferGeometry(),n=3*cell.count;
+   g.setAttribute('position',new T.BufferAttribute(cell.xyz.subarray(0,n),3));
+   g.setAttribute('color',new T.BufferAttribute(cell.rgb.subarray(0,n),3,true));
+   g.setIndex(new T.BufferAttribute(cell.ix,1));
+   g.computeBoundingSphere();
+   const mesh=new T.Mesh(g,mats[cell.solar]);
+   mesh.name='Block_'+id;
+   campus.add(mesh);
+ }
+ campus.updateMatrixWorld(true);
+ for(const obj of campus.children)if(obj.isMesh)obj.matrixAutoUpdate=false;
+ // Partition faces once. A mode change then only adjusts the draw count.
+ let masks;
+ return (race,ranges)=>{
+   if(!masks&&race){
+     masks=Object.entries(ranges).map(([name,spans])=>{
+       const geo=campus.getObjectByName(name).geometry;
+       const exclude=new Uint8Array(geo.attributes.position.count);
+       for(const [a,b] of spans)exclude.fill(1,a,b);
+       const index=geo.index.array,kept=[],removed=[];
+       for(let i=0;i<index.length;i+=3){
+         (exclude[index[i]]?removed:kept).push(index[i],index[i+1],index[i+2]);
+       }
+       index.set(kept);index.set(removed,kept.length);
+       geo.index.needsUpdate=true;
+       return {geo,count:kept.length};
+     });
+   }
+   for(const {geo,count} of masks||[])geo.setDrawRange(0,race?count:geo.index.count);
+ };
+}
+
+// Camera-centred sky. Writing at the far plane permits early depth rejection
+// behind buildings. There is no panorama download or per-frame cloud animation.
+export function skyDome(T) {
+ const dome=new T.Mesh(new T.SphereGeometry(1,40,24),new T.ShaderMaterial({
+   side:T.BackSide,depthWrite:false,toneMapped:false,fog:false,
+   vertexShader:`varying vec3 dir;
+    void main(){
+      dir=position;
+      vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+      gl_Position=p.xyww;
+    }`,
+   fragmentShader:`varying vec3 dir;
+    float hash(vec2 p){
+      vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
+      q+=dot(q,q.yzx+33.33);
+      return fract((q.x+q.y)*q.z);
+    }
+    float noise(vec2 p){
+      vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                 mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+    }
+    float clouds(vec2 p){
+      mat2 turn=mat2(1.71,1.21,-1.21,1.71);
+      float f=0.,a=.51;
+      for(int i=0;i<6;i++){f+=a*noise(p);p=turn*p;a*=.5;}
+      return f;
+    }
+    void main(){
+      vec3 d=normalize(dir);float h=d.y;
+      vec3 sky=mix(vec3(.897,.938,.957),vec3(.185,.493,.789),pow(smoothstep(-.035,.74,h),.46));
+      float s=max(0.,dot(d,normalize(vec3(.66,.48,-.62))));
+      sky+=vec3(1.,.83,.52)*(.21*pow(s,9.)+.47*pow(s,135.)+.74*smoothstep(.99973,.99991,s));
+      if(h>0.){
+        vec2 p=d.xz*vec2(1.21,1.84)/(.086+h)+vec2(1.25,8.41);
+        float n=clouds(p);
+        vec3 white=mix(vec3(.81,.868,.917),vec3(1.,.99,.961),smoothstep(.51,.72,n));
+        sky=mix(sky,white,smoothstep(.476,.696,n)*smoothstep(.0,.14,h)*.94);
+      }else{
+        sky=mix(sky,vec3(.50,.59,.58),smoothstep(.00,.75,-h));
+      }
+      gl_FragColor=vec4(sky,1.);
+    }`
+ }));
+ dome.name='JiangningSky';dome.frustumCulled=false;dome.renderOrder=1000;
+ return dome;
+}

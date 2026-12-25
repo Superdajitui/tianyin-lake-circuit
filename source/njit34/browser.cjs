@@ -59,7 +59,7 @@ async function run(){
        return r.fulfill({body,headers:{'access-control-allow-origin':'*'}});
      });
    }
-   const page=new URL((mobile?'mobile.html':local?'index.html':'')+'?v=35'+(local?'&lite=1&spot=southdown':''),root).href;
+   const page=new URL((mobile?'mobile.html':local?'index.html':'')+'?v=35.1'+(local?'&lite=1&spot=southdown':''),root).href;
    await p.goto(page,{waitUntil:'domcontentloaded',timeout:60000});
    await snap('load');await ready();await snap('choice');
    if(local&&!mobile){
@@ -137,7 +137,10 @@ async function run(){
    assert.equal(await p.getAttribute('body','data-course-length-m'),'3684.67');
    if(local)assert(await p.evaluate(()=>{
      const campus=qa.scene.getObjectByName('NJIT_Hongjing_1');
-     return qa.scene.getObjectByName('StreetCircuit').visible&&campus.children.some(
+     const street=qa.scene.getObjectByName('StreetCircuit');
+     return street.visible&&street.children.filter(o=>o.name==='signs').length===1&&
+       street.children.filter(o=>o.name==='solid').every(o=>o.geometry.attributes.color.normalized)&&
+       campus.children.some(
        o=>o.name.startsWith('Block_')&&o.geometry.drawRange.count<o.geometry.index.count);
    }));
    await p.waitForTimeout(1800);await snap('drive');

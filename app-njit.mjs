@@ -212,7 +212,7 @@ async function prepareRace(){
          $('brief-length').textContent=(course.track.length/1000).toFixed(2)+' km';
          highlight(selected);
          raceProgress(32,'正在加载赛车与护栏…');
-       }),import('./race-njit.mjs?r=35')
+       }),import('./race-njit.mjs?r=35.1')
    ]);
    race=await module.assembleRace(world,course,(n,m)=>{
      raceProgress(35+Math.round(45*n/m),n===m?'正在铺设赛道…':'正在加载赛车与护栏…');

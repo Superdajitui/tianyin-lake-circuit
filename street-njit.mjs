@@ -83,29 +83,27 @@ function meshWire(ctx,w,h){
    ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+h,h);ctx.moveTo(i,0);ctx.lineTo(i-h,h);ctx.stroke();
  }
 }
-function arrow(dir){
- return (ctx,w,h)=>{
-   ctx.fillStyle='#16252b';ctx.fillRect(0,0,w,h);
-   ctx.fillStyle='#ffdd67';
-   if(dir<0){ctx.translate(w,0);ctx.scale(-1,1);}
-   for(let i=0;i<3;i++){
-     const x=17+82*i;
-     ctx.beginPath();ctx.moveTo(x,11);ctx.lineTo(x+38,11);ctx.lineTo(x+70,64);
-     ctx.lineTo(x+38,117);ctx.lineTo(x,117);ctx.lineTo(x+32,64);ctx.fill();
-   }
- };
-}
-function sign(label){
- return (ctx,w,h)=>{
-   ctx.fillStyle='#fcf9e9';ctx.fillRect(0,0,w,h);ctx.fillStyle='#11212b';
-   ctx.font='900 89px Arial';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(label,w/2,h*.53,w*.91);
- };
+function signs(ctx,w,h){
+ const tile=w/4;
+ // Both walls use the same orientation along the route. The side the
+ // driver sees automatically mirrors the chevrons on the opposite wall.
+ ctx.fillStyle='#16252b';ctx.fillRect(0,0,tile,h);
+ ctx.fillStyle='#ffdd67';
+ for(let i=0;i<3;i++){
+   const x=17+82*i;
+   ctx.beginPath();ctx.moveTo(x,11);ctx.lineTo(x+38,11);ctx.lineTo(x+70,64);
+   ctx.lineTo(x+38,117);ctx.lineTo(x,117);ctx.lineTo(x+32,64);ctx.fill();
+ }
+ ctx.fillStyle='#fcf9e9';ctx.fillRect(tile,0,3*tile,h);
+ ctx.fillStyle='#11212b';ctx.textBaseline='middle';ctx.textAlign='center';
+ ctx.font='900 89px Arial';
+ for(let i=1;i<=3;i++)ctx.fillText(String(i*50),tile*(i+.5),h*.53,175);
 }
 
 export function buildStreet(T,course){
  const {rows,track}=course,n=rows.length,root=new T.Group();
  root.name='StreetCircuit';
- const mats={};
+ const mats={},colors={};
  function surface(tag,w,h,paint,opts={}){
    mats[tag]=new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false,
      map:texture(T,w,h,paint),...opts});
@@ -113,32 +111,38 @@ export function buildStreet(T,course){
  surface('asphalt',512,1024,asphalt);surface('concrete',2048,128,concrete);
  surface('fence',256,256,meshWire,{transparent:true,opacity:.79,depthWrite:false,forceSinglePass:true});
  surface('start',768,96,grid);surface('gantry',1024,128,gate);
- surface('left',256,128,arrow(-1));surface('right',256,128,arrow(1));
- for(const label of ['50','100','150'])surface(label,192,112,sign(label));
+ surface('signs',1024,128,signs);
  for(const [tag,color] of Object.entries({steel:0x414c53,cap:0xb4babb,plinth:0x747d82,
       scarlet:0xd74736,ivory:0xe9e9da,black:0x202b2d,teal:0x128383})){
-   mats[tag]=new T.MeshBasicMaterial({side:T.DoubleSide,color,toneMapped:false});
+   const c=new T.Color(color);
+   colors[tag]=[c.r,c.g,c.b].map(v=>Math.round(v*255));
  }
  // Share one set of opaque vertex colours per block instead of issuing
  // separate draw calls for every kerb, support, grid line and wire.
  mats.solid=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,toneMapped:false});
- let buffers=new Map();
+ // All distance markers and chevrons fit in one small indexed mesh.
+ const boards={xyz:[],uv:[],index:[],rgb:[]};
+ const buffers=new Map();
  function quad(tag,a,b,c,d,u=0,v=1){
-   const color=mats[tag].color;
-   if(!mats[tag].map)tag='solid';
-   if(!buffers.has(tag))buffers.set(tag,{xyz:[],uv:[],index:[],rgb:[]});
-   const {xyz,uv,index,rgb}=buffers.get(tag),k=xyz.length/3;
+   const color=colors[tag];
+   if(color)tag='solid';
+   if(tag!=='signs'&&!buffers.has(tag))buffers.set(tag,{xyz:[],uv:[],index:[],rgb:[]});
+   const {xyz,uv,index,rgb}=tag==='signs'?boards:buffers.get(tag),k=xyz.length/3;
    xyz.push(...a,...b,...c,...d);
    index.push(k,k+1,k+2,k,k+2,k+3);
-   if(tag!=='solid')uv.push(u,0,v,0,v,1,u,1);
-   else for(let i=0;i<4;i++)rgb.push(color.r,color.g,color.b);
+   if(tag==='signs'){
+     const pad=u===0?3:32,x=(256*u+pad)/1024,y=(256*(u+1)-pad)/1024;
+     const margin=u===0?0:8/128;
+     uv.push(x,margin,y,margin,y,1-margin,x,1-margin);
+   }else if(tag!=='solid')uv.push(u,0,v,0,v,1,u,1);
+   else for(let i=0;i<4;i++)rgb.push(color[0],color[1],color[2]);
  }
  function flush(){
    for(const [tag,{xyz,uv,index,rgb}] of buffers){
      const g=new T.BufferGeometry();
      g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
      if(uv.length)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-     if(rgb.length)g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+     if(rgb.length)g.setAttribute('color',new T.Uint8BufferAttribute(rgb,3,true));
      g.setIndex(index);g.computeBoundingSphere();
      const obj=new T.Mesh(g,mats[tag]);obj.name=tag;obj.matrixAutoUpdate=false;
      root.add(obj);
@@ -154,9 +158,9 @@ export function buildStreet(T,course){
    return (a.nx*b.nz-b.nx*a.nz)*16/span;
  });
  const bend=i=>bends[(i+n)%n];
- function board(r,tag,x1,x2,y1,y2,d=0){
-   function p(x,y){const a=r.at(x,y);a[0]-=r.nz*d;a[2]+=r.nx*d;return a;}
-   quad(tag,p(x1,y1),p(x2,y1),p(x2,y2),p(x1,y2));
+ function board(r,tag,x1,x2,y1,y2,tile=0){
+   const p=r.at;
+   quad(tag,p(x1,y1),p(x2,y1),p(x2,y2),p(x1,y2),tile);
  }
  // Mark the outside of tight corners. Distance boards are on the approach,
  // with a clear gap above the concrete and the driver collision envelope.
@@ -179,7 +183,7 @@ export function buildStreet(T,course){
    for(const m of [50,100,150]){
      if(row(entry).s-prev<m+24)continue;
      const r=station(row(entry).s-m),x=outside*(r.w-.18);
-     board(r,''+m,x+.65,x-.65,2.32,3.08);
+     board(r,'signs',x+.65,x-.65,2.32,3.08,m/50);
    }
    prev=row(i).s;
  }
@@ -222,7 +226,7 @@ export function buildStreet(T,course){
      if(s*curb>.44&&a.s>=nextArrow){
        const c=station(a.s+2.85);
        nextArrow=c.s+1.75;
-       quad(s>0?'right':'left',p(-.016,1.32),edge(c,s,-.016,1.32),edge(c,s,-.016,2.26),p(-.016,2.26),s>0?0:1,s>0?1:0);
+       quad('signs',p(-.016,1.32),edge(c,s,-.016,1.32),edge(c,s,-.016,2.26),p(-.016,2.26));
      }
    }
    if(end>=nextBlock){flush();nextBlock+=166;}
@@ -250,6 +254,7 @@ export function buildStreet(T,course){
  board(r,'gantry',span,-span,4.72,5.95);
  for(const s of [-1,1])board(r,'black',s*span,s*(r.w+.4),4.72,5.95);
  quad('black',r.at(r.w+.4,4.72),r.at(-r.w-.4,4.72),row(13).at(-r.w-.4,4.72),row(13).at(r.w+.4,4.72));
+ buffers.set('signs',boards);
  flush();
  return root;
 }

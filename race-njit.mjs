@@ -13,7 +13,7 @@ import {loadCar} from './campus-model-v25.mjs';
 import {createBodyCollision} from './body-collision-v214.mjs';
 import {downloadJSON} from './boot-transport-v214.mjs';
 import {StageFailure,requireStages} from './boot-stages-v214.mjs';
-import {buildStreet} from './street-njit.mjs?r=35';
+import {buildStreet} from './street-njit.mjs?r=35.1';
 
 export async function assembleRace(world,course,progress){
  const {T,loader,scene,camera}=world;

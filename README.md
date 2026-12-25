@@ -1,6 +1,6 @@
 # 南京工程学院 · 江宁校区三维导览
 
-[进入校园](https://superdajitui.github.io/tianyin-lake-circuit/?v=35) · [设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=35)
+[进入校园](https://superdajitui.github.io/tianyin-lake-circuit/?v=35.1) · [设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=35)
 
 首页展示学海湾与南馆。校园首帧就绪后，选择「自由浏览」或「天印湖街道赛」。两种模式共用同一份 V34 三维校园和天空。
 

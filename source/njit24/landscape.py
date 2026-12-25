@@ -93,7 +93,7 @@ def courts(pic):
                                 bar(cx,yy-side*1.46,z+2.95,1.83,.11,1.08,'porcelain')
                                 bar(cx,yy-side*1.73,z+3.05,.5,.52,.1,'red')
 
-def vegetation(pic,shade,clearance=None):
+def vegetation(pic,shade,clearance=None,axis_rows=range(274,369,10)):
     rng=random.Random(24)
     taken=union_all([*sites,lake,street.buffer(.85),*fields.values(),*[g for k,g in sports.values()],piazza])
     available=boundary.buffer(-2).difference(taken.buffer(2.3))
@@ -150,7 +150,7 @@ def vegetation(pic,shade,clearance=None):
             for j in range(n):
                 face(tint,[ring[j-1],ring[j],(cx,cy,z+1.06*h)])
                 face(m,[ring[j],ring[j-1],(cx,cy,z+.43*h)])
-    for y in range(274,369,10):
+    for y in axis_rows:
         for x in (-24,-7):
             plant(x,y,2.15,True)
     # Formal double rows along campus avenues, broken at driveways.
@@ -172,7 +172,7 @@ def vegetation(pic,shade,clearance=None):
             plant(x,y,rng.uniform(2.45,4.88))
     return len(trees)
 
-def bake(district=None,*,include_pier=True):
+def bake(district=None,*,include_pier=True,axis_rows=range(274,369,10)):
     pic=Image.new('RGB',(D,D),'#7e9281')
     fill(pic,boundary,'#85a15d')
     fill(pic,forest,'#517348')
@@ -254,7 +254,7 @@ def bake(district=None,*,include_pier=True):
     mod=Image.fromarray(np.clip(tone,142,251).astype('uint8')).resize(pic.size,Image.Resampling.BICUBIC)
     shade=Image.new('L',pic.size,0)
     if district:district.pave(pic,shade)
-    count=vegetation(pic,shade,district.clearance if district else None)
+    count=vegetation(pic,shade,district.clearance if district else None,axis_rows)
     # Draw roof and wall silhouettes to a single mask, so overlaps never darken twice.
     silhouettes=Image.new('L',pic.size,0)
     draw=ImageDraw.Draw(silhouettes)

@@ -28,7 +28,7 @@ try {
 <link rel="stylesheet" href="browse-viewport-v224.css">
 <link rel="stylesheet" href="race-lap-pair-v229.css">
 <link rel="stylesheet" href="race-pause-v2210.css">
-<link rel="stylesheet" href="njit.css">
+<link rel="stylesheet" href="njit.css?r=36">
 </head>
 <body data-ready="loading" data-mode="map" data-phase="loading">
 <main id="app">
@@ -107,20 +107,50 @@ try {
     <div class="entry-foot"><span>南京 · 弘景大道 1 号</span><a id="open-device-check" href="check-v21.html?v=35">设备检测</a></div>
   </div>
   <section id="brief" hidden aria-label="赛道讲解">
-    <button type="button" id="cancel-race"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6 6-6-6 6-6"/></svg>返回</button>
+    <div class="brief-nav">
+      <button type="button" id="cancel-race"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6 6-6-6 6-6"/></svg>返回</button>
+      <div class="brief-switch" role="group" aria-label="赛道指南">
+        <button type="button" id="show-film" aria-pressed="true" aria-controls="guide-player">赛道讲解</button>
+        <button type="button" id="show-plan" aria-pressed="false" aria-controls="guide-map">赛道全图</button>
+      </div>
+    </div>
     <div class="race-sheet">
-      <div class="route-visual">
-        <canvas id="plan" width="1100" height="865" role="img" aria-label="赛道向西起跑，绕北区、图书馆、湖湾和东田径场后返回萃园"></canvas>
-        <div class="north-arrow">N<svg viewBox="0 0 16 22" aria-hidden="true"><path d="M8 0 16 22 8 17 0 22Z" fill="currentColor"/></svg></div>
+      <div class="brief-visual">
+        <div id="guide-player" data-paused="true">
+          <div class="film-screen">
+            <video id="guide-film" playsinline preload="none" aria-label="天印湖街道赛一圈讲解，含普通话解说和中文字幕" aria-describedby="sector-guide"></video>
+            <button type="button" id="film-overlay" aria-label="播放赛道讲解" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg></button>
+            <span id="film-loading" role="status" hidden>正在加载讲解…</span>
+          </div>
+          <div class="film-controls">
+            <button type="button" id="film-play" aria-label="播放讲解">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path class="play-icon" d="M6 3v18l15-9Z"/><path class="pause-icon" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
+            </button>
+            <span id="film-clock">0:00</span>
+            <input id="film-seek" aria-label="讲解进度" type="range" min="0" max="37.52" step="0.1" value="0">
+            <span id="film-total">0:38</span>
+            <button type="button" id="film-sound" aria-label="静音" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="sound-icon" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="mute-icon" d="m16 9 6 6m0-6-6 6"/></g></svg>
+            </button>
+            <button type="button" id="film-full" aria-label="全屏播放">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="route-visual" id="guide-map" hidden>
+          <canvas id="plan" width="1100" height="865" role="img" aria-label="赛道向西起跑，绕北区、图书馆、湖湾和东田径场后返回萃园"></canvas>
+          <div class="north-arrow">N<svg viewBox="0 0 16 22" aria-hidden="true"><path d="M8 0 16 22 8 17 0 22Z" fill="currentColor"/></svg></div>
+        </div>
+        <p id="film-note" role="status" hidden></p>
       </div>
       <div class="race-info">
-        <div class="tier">南京工程学院 <span>／</span> 赛道指南</div>
+        <div class="tier">南京工程学院 · 江宁校区</div>
         <h2>天印湖街道赛</h2>
-        <p class="circuit-meta"><b id="brief-length">3.68 km</b> · 三个计时段 · 萃园起终点</p>
-        <div class="sector-guide" aria-label="选中赛段可高亮路线">
-          <button type="button" aria-pressed="false"><b>S1</b><span>北区与西环组合弯<small>从萃园向西发车。西环重刹后接左、右、左组合弯，留出转向空间。</small></span></button>
-          <button type="button" aria-pressed="false"><b>S2</b><span>图书馆与湖湾<small>绕过小环岛，沿学海湾连续换向。北岸双弯收紧，过第二个弯心再加速。</small></span></button>
-          <button type="button" aria-pressed="false"><b>S3</b><span>三角岛与体育场<small>贴三角岛南侧回头。绕东田径场长弯，在 4 号门内侧变向，接入发车直道。</small></span></button>
+        <p class="circuit-meta">单圈 <b id="brief-length">3.685 km</b> <span>／</span> 萃园起终点</p>
+        <div class="sector-guide" id="sector-guide" role="group" aria-label="跳转到赛段讲解">
+          <button type="button" data-start="6.4" aria-pressed="false"><b>S1</b><span>北区与西环组合弯<small>向西发车，右转绕过北区宿舍。西环路尽头减速，接左、右、左组合弯。</small></span><time>0:06</time></button>
+          <button type="button" data-start="15.28" aria-pressed="false"><b>S2</b><span>图书馆与学海湾<small>从图书馆西侧绕过小环岛。北岸连续两个右弯，过第二个弯心再加速。</small></span><time>0:15</time></button>
+          <button type="button" data-start="24.72" aria-pressed="false"><b>S3</b><span>三角岛与东田径场<small>沿三角岛南侧掉头，绕东田径场向北。在 4 号门前左转，接回发车直道。</small></span><time>0:24</time></button>
         </div>
         <p id="race-status" role="status">正在加载路线…</p>
         <progress id="race-progress" aria-label="赛道加载进度" max="100" value="0"></progress>
@@ -175,6 +205,6 @@ try {
   </dialog>
   <noscript><p class="notice">请开启 JavaScript 后浏览校园。</p></noscript>
 </main>
-<script type="module" src="app-njit.mjs?r=35.1"></script>
+<script type="module" src="app-njit.mjs?r=36"></script>
 </body>
 </html>

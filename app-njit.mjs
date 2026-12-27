@@ -5,16 +5,18 @@ import {requireStages,StageFailure} from './boot-stages-v214.mjs';
 import {startupReport,startupProgress} from './startup-diagnostics-v214.mjs';
 import {orbit,activateOrbit,setOrbitViewport,browseCameraDistance,orbitZoom,orbitMove} from './orbit-njit.mjs?r=2';
 import {batchCampus,skyDome} from './scene-njit.mjs?r=35';
+import {circuitGuide} from './guide-njit.mjs?r=36';
 
 const $=id=>document.getElementById(id);
 const mark=s=>globalThis.NjitBootV21?.mark(s);
 const observerButton=$('start'), viewport=$('viewport'),enter=$('enter-drive');
 const controls=document.querySelector('.experience-tools');
-const guide=[...document.querySelectorAll('.sector-guide button')];
-let world,race,preparing,course,planView,selected=-1,from='choice';
+let world,race,preparing,course,from='choice';
+const guide=circuitGuide($);
 let phase='loading',pending=0,timer=0;
 
 function switchTo(next){
+ if(phase==='brief')guide.close();
  if(phase==='drive')race.leave();
  phase=next;document.body.dataset.phase=next;
  $('entrance').hidden=!['loading','choice'].includes(next);
@@ -25,7 +27,11 @@ function switchTo(next){
  if(next==='drive'){race.enter();return;}
  document.body.dataset.mode='map';
  if(next==='choice')document.activeElement?.blur();
- if(next==='brief')$('cancel-race').focus({preventScroll:true});
+ if(next==='brief'){
+   $('brief').scrollTop=0;
+   $('cancel-race').focus({preventScroll:true});
+   guide.open();
+ }
  if(next==='browse'){
    document.activeElement?.blur();
    // Avoid briefly showing the previous driving frame.
@@ -44,7 +50,7 @@ window.visualViewport?.addEventListener('resize',invalidate,{passive:true});
 document.addEventListener('visibilitychange',invalidate);
 addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
- if(phase==='brief'&&e.key==='Escape'){switchTo(from);return;}
+ if(phase==='brief'&&e.key==='Escape'&&!document.fullscreenElement){switchTo(from);return;}
  if(phase!=='browse'||/INPUT|SELECT|A|BUTTON/.test(document.activeElement?.tagName||''))return;
  const moves={ArrowLeft:[24,0],ArrowRight:[-24,0],ArrowUp:[0,20],ArrowDown:[0,-20]};
  if(moves[e.key])orbitMove(...moves[e.key]);
@@ -189,13 +195,6 @@ async function createCampus(){
  return {T,scene,camera,renderer,loader,drawCampus,raceView,resize,resized};
 }
 
-function highlight(i){
- selected=i;
- guide.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
- if(course)planView($('plan'),course,i);
-}
-guide.forEach((b,i)=>b.onclick=()=>highlight(selected===i?-1:i));
-
 function raceProgress(value,text){
  $('race-progress').value=value;
  $('race-status').textContent=text;
@@ -208,9 +207,9 @@ async function prepareRace(){
    const [,module]=await Promise.all([
      Promise.all([import('./layout-njit.mjs?r=35'),downloadJSON(new URL('./course-njit.json?r=35',import.meta.url))])
        .then(([layout,data])=>{
-         course=layout.layout(data);planView=layout.planView;
-         $('brief-length').textContent=(course.track.length/1000).toFixed(2)+' km';
-         highlight(selected);
+         course=layout.layout(data);
+         $('brief-length').textContent=(course.track.length/1000).toFixed(3)+' km';
+         guide.setMap(i=>layout.planView($('plan'),course,i));
          raceProgress(32,'正在加载赛车与护栏…');
        }),import('./race-njit.mjs?r=35.1')
    ]);

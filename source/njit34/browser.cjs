@@ -11,6 +11,15 @@ async function serve(){
    const f=path.resolve('.'+req.url.split('?')[0]);
    if(!f.startsWith(process.cwd()+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())
      return res.writeHead(404).end();
+   if(f.endsWith('.mp4')){
+     const size=fs.statSync(f).size;
+     const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
+     const start=range?Number(range[1]):0,end=range?.[2]?Math.min(Number(range[2]),size-1):size-1;
+     if(start>end)return res.writeHead(416).end();
+     if(range)res.setHeader('Content-Range',`bytes ${start}-${end}/${size}`);
+     res.writeHead(range?206:200,{'Content-Type':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1});
+     return fs.createReadStream(f,{start,end}).pipe(res);
+   }
    res.setHeader('Content-Type',f.endsWith('js')?'text/javascript':f.endsWith('.webp')?'image/webp':
      f.endsWith('css')?'text/css':f.endsWith('html')?'text/html':'application/octet-stream');
    // Instrument only the test server. Nothing is exposed by the deployed app.
@@ -59,7 +68,7 @@ async function run(){
        return r.fulfill({body,headers:{'access-control-allow-origin':'*'}});
      });
    }
-   const page=new URL((mobile?'mobile.html':local?'index.html':'')+'?v=35.1'+(local?'&lite=1&spot=southdown':''),root).href;
+   const page=new URL((mobile?'mobile.html':local?'index.html':'')+'?v=36'+(local?'&lite=1&spot=southdown':''),root).href;
    await p.goto(page,{waitUntil:'domcontentloaded',timeout:60000});
    await snap('load');await ready();await snap('choice');
    if(local&&!mobile){
@@ -115,25 +124,47 @@ async function run(){
      await p.mouse.wheel(0,-200);await tick();
      assert(await p.evaluate(()=>qa.orbit.distance<615&&qa.orbit.yaw!==1.38));
    }
-   assert(!requests.some(s=>/course-njit|assets\/(track-|vehicle-|boot-packs|scenery-|roads-)|race-njit|street-njit|cannon-es/.test(s)));
+   assert(!requests.some(s=>/course-njit|assets\/(guide-|track-|vehicle-|boot-packs|scenery-|roads-)|race-njit|street-njit|cannon-es/.test(s)));
    console.log('Campus ready, '+labels.length+' views, no race downloads',local?await p.evaluate(()=>qa.renderer.info.render):'');
    if(local&&!mobile){
      // A failure in the optional request must not strand the visitor.
      await p.route('**/course-njit.json*',r=>r.fulfill({status:404,body:'offline'}));
+     await p.route('**/tianyin.mp4',r=>r.abort());
      await click('#switch-experience');await state('brief');
+     await p.waitForSelector('#film-note:visible');
+     assert(await p.isVisible('#plan'));
      await p.waitForFunction(()=>document.querySelector('#enter-drive').textContent==='重试加载');
      await click('#cancel-race');await state('browse');
      await p.unroute('**/course-njit.json*');
+     await p.unroute('**/tianyin.mp4');
    }
    await click('#back-home');await state('choice');
    if(mobile)await click('#choose-browse');
    await click(mobile?'#switch-experience':'#choose-drive');await state('brief');
    await p.waitForFunction(()=>!document.querySelector('#enter-drive').disabled,null,{timeout:90000});
    assert((await p.innerText('#enter-drive')).includes('驶上赛道'),await p.innerText('#race-status'));
-   await snap('guide');
-   await click('.sector-guide button:nth-child(3)');
+   const film=p.locator('#guide-film');
+   await p.waitForFunction(()=>document.querySelector('video').currentTime>1.9,null,{timeout:90000});
+   assert(await film.evaluate(v=>!v.paused&&v.videoWidth===1280&&Math.abs(v.duration-37.52)<.1));
+   await snap('guide');await click('#film-play');
+   assert(await film.evaluate(v=>v.paused));
+   await click('#film-sound');assert(await film.evaluate(v=>v.muted));await click('#film-sound');
+   await click('#show-plan');assert(await p.isVisible('#plan'));
+   await click('.sector-guide button:nth-child(2)');await snap('plan');
+   assert.equal(await p.getAttribute('.sector-guide button:nth-child(2)','aria-pressed'),'true');
+   await click('#show-film');
+   for(const [i,start] of [6.4,15.28,24.72].entries()){
+     await click('.sector-guide button:nth-child('+(i+1)+')');
+     await p.waitForFunction(start=>{
+       const v=document.querySelector('#guide-film');
+       return !v.paused&&!v.seeking&&v.currentTime>start+.42&&v.currentTime<start+5;
+     },start);
+     await snap('s'+(i+1));
+   }
+   console.log('Guide playback, map, mute and three chapter jumps OK');
    assert.equal(await p.getAttribute('.sector-guide button:last-child','aria-pressed'),'true');
    await click('#enter-drive');await state('drive');await tick();
+   assert(await film.evaluate(v=>v.paused));
    assert.equal(await p.getAttribute('body','data-course-length-m'),'3684.67');
    if(local)assert(await p.evaluate(()=>{
      const campus=qa.scene.getObjectByName('NJIT_Hongjing_1');
@@ -169,6 +200,7 @@ async function run(){
        o=>!o.name.startsWith('Block_')||o.geometry.drawRange.count>=o.geometry.index.count);
    }));
    await click('#switch-experience');await state('brief');await snap('again');
+   assert(await film.evaluate(v=>v.currentTime<4));
    await click('#enter-drive');await state('drive');await tick();
    if(local)assert.equal(await p.evaluate(()=>qa.scene.children.filter(o=>o.name==='StreetCircuit').length),1);
    await click('#race-more');await click('#drive-browse');await state('browse');

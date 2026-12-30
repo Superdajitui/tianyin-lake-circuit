@@ -3,7 +3,8 @@ function texture(T,w,h,paint){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  paint(canvas.getContext('2d'),w,h);
  const map=new T.CanvasTexture(canvas);
- map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+ map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.generateMipmaps=true;
  return map;
 }
 function asphalt(ctx,w,h){
@@ -13,9 +14,9 @@ function asphalt(ctx,w,h){
  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++){
    const f=x/w-.5,jitter=.01*Math.sin(y*Math.PI*2/h);
    const rubber=Math.exp(-(((Math.abs(f+jitter)-.108)*17)**2));
-   const v=92+30*(random()-.5)+18*(random()-.5)-rubber*12
+   const v=92+16*(random()-.5)+12*(random()-.5)-rubber*12
           -10*Math.exp(-((f*4)**2))-16*Math.abs(f)**5*32;
-   t.data.set([v-4,v,v+4,255],i);i+=4;
+   t.data[i++]=v-4;t.data[i++]=v;t.data[i++]=v+4;t.data[i++]=255;
  }
  ctx.putImageData(t,0,0);
  for(const edge of [0,w]){
@@ -24,7 +25,7 @@ function asphalt(ctx,w,h){
     ctx.fillStyle='#f1ede2';ctx.fillRect(edge+sign*w*.078,0,sign*w*.016,h);
     ctx.fillStyle='#323639';ctx.fillRect(edge+sign*w*.044,0,sign*w*.002,h);
     ctx.fillStyle='#191f24';
-    for(let i=0;i<17;i++)ctx.fillRect(edge+sign*.015*w,h*.72+i*3,sign*.026*w,1.5);
+    for(let i=0;i<17;i++)ctx.fillRect(edge+sign*.015*w,h*.72+i*h*.003,sign*.026*w,h*.0015);
  }
  // A sunlit wall and the narrow, broken shadow of its uprights.
  const shade=ctx.createLinearGradient(0,0,w*.145,0);
@@ -108,7 +109,7 @@ export function buildStreet(T,course){
    mats[tag]=new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false,
      map:texture(T,w,h,paint),...opts});
  }
- surface('asphalt',512,1024,asphalt);surface('concrete',2048,128,concrete);
+ surface('asphalt',2048,2048,asphalt);surface('concrete',2048,128,concrete);
  surface('fence',256,256,meshWire,{transparent:true,opacity:.79,depthWrite:false,forceSinglePass:true});
  surface('start',768,96,grid);surface('gantry',1024,128,gate);
  surface('signs',1024,128,signs);

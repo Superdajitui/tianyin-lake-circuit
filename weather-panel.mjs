@@ -13,7 +13,7 @@ function icon(name){
  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
 }
 export function weatherPanel(env,seasons,weather){
- const group=(id,label,choices)=>`<div class="sw-row" role="group" aria-label="${label}">
+ const group=(id,label,choices)=>`<div class="sw-row sw-${id}" role="group" aria-label="${label}">
    ${Object.entries(choices).map(([value,{label}])=>`<button type="button" data-${id}="${value}">${icon(value)}${label}</button>`).join('')}
  </div>`;
  const box=document.getElementById('season-panel');
@@ -43,6 +43,7 @@ export function weatherPanel(env,seasons,weather){
    find('.sw-mark').innerHTML=icon(season);
    find('.sw-state').textContent=seasons[season].label+' · '+weather[w].label;
    for(const key of ['season','weather'])for(const btn of box.querySelectorAll('[data-'+key+']')){
+     if(key==='weather')btn.hidden=btn.disabled=!env.allowed(btn.dataset.weather);
      btn.setAttribute('aria-pressed',String(btn.dataset[key]===env[key]));
    }
    auto.checked=env.auto;

@@ -34,7 +34,8 @@ export function wholeCampusDistance(ratio){
  }
  return required;
 }
-const physicalNear=pitch=>Math.max(38,22/Math.sin(pitch));
+// Allow a street-level orbit. The camera enforces local building clearance.
+const physicalNear=pitch=>Math.max(4,1.55/Math.sin(pitch));
 let aspect=1,fit=wholeCampusDistance(aspect),preset=null;
 const tolerance=.15;
 let refreshButtons=()=>{},resetGesture=()=>{};

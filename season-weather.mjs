@@ -1,5 +1,6 @@
-import {bindClimate,bindCircuit} from './climate-shaders.mjs?r=37';
-import {weatherPanel} from './weather-panel.mjs?r=37';
+import {createWeatherField} from './weather-field.mjs?r=38';
+import {bindClimate,bindCircuit} from './climate-shaders.mjs?r=38';
+import {weatherPanel} from './weather-panel.mjs?r=38';
 
 // Light azimuth and elevation are in degrees. Fog is relative to the useful
 // viewing distance (whole campus, landmark, or cockpit). Colours are sRGB.
@@ -23,6 +24,8 @@ export const WEATHER={
  rain:{label:'雨',light:.26,fill:.93,tint:0x91a4b5,blend:.87,fog:0x98aab7,mist:1.95,cloud:1,shadow:.23,wet:1},
  snow:{label:'雪',light:.43,fill:1.21,tint:0xd6e2ef,blend:.84,fog:0xe1e9f1,mist:1.78,cloud:.9,shadow:.29,snow:1}
 };
+const mild=['clear','cloudy','rain'];
+export const ALLOWED={spring:mild,summer:mild,autumn:mild,winter:['clear','cloudy','snow']};
 export const SEASON_SECONDS=75;
 const order=Object.keys(SEASONS),mix=(a,b,t)=>a+(b-a)*t;
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -39,102 +42,6 @@ function preset(T,season,weather){
    pink:s.pink||0,amber:s.amber||0,cold:s.cold||0,breeze:s.breeze};
 }
 
-// Seed buffers are allocated once. The foreground volume follows the camera,
-// with depth testing against buildings and perspective-scaled flakes.
-function particleField(T,scene,mobile,time){
- let seed=93;
- const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
- const batches=[];
- for(const [mode,amount] of [[0,134],[1,1560],[2,924]]){
-   const n=Math.round(amount*(mobile?.53:1)),points=new Float32Array(n*3);
-   for(let i=0;i<points.length;i++)points[i]=rand();
-   const geo=new T.BufferGeometry();
-   geo.setAttribute('position',new T.BufferAttribute(points,3));
-   const u={clockTime:time,pixel:{value:1},front:{value:1},strength:{value:0},autumn:{value:0}};
-   const material=new T.ShaderMaterial({
-     transparent:true,depthWrite:false,fog:false,toneMapped:false,uniforms:u,defines:{MODE:mode},
-     vertexShader:`
-       uniform float clockTime, pixel, front;
-       varying vec3 seed;
-       varying float turn;
-       void main(){
-         seed=position;
-         float r=position.z,t=clockTime;
-         float d=front+1.3+23.*r*r;
-         float speed=.042+.035*r;
-         #if MODE==1
-           speed=.72+.74*(1.-r);
-         #elif MODE==2
-           speed=.084+.063*(1.-r);
-         #endif
-         float y=fract(position.y-t*speed);
-         float x=position.x+.036*t*(1.2-r);
-         #if MODE==1
-           x=position.x+.134*t*speed;
-         #else
-           x+=.033*sin(t*.82+position.y*80.)+.019*sin(t*1.22+r*17.);
-         #endif
-         turn=position.x*143.+t*(.54+1.14*r);
-         vec2 uv=(vec2(fract(x),y)-.5)*2.15;
-         vec4 clip=projectionMatrix*vec4(0.,0.,-d,1.);
-         clip.xy=uv*clip.w;
-         gl_Position=clip;
-         #if MODE==0
-           gl_PointSize=pixel*mix(12.5,3.2,r);
-         #elif MODE==1
-           gl_PointSize=pixel*mix(19.,6.,r);
-         #else
-           gl_PointSize=pixel*mix(6.4,1.45,r);
-         #endif
-       }`,
-     fragmentShader:`
-       varying vec3 seed;
-       varying float turn;
-       uniform float strength,autumn;
-       void main(){
-         vec2 p=gl_PointCoord*2.-1.;
-         float alpha=strength;
-         vec3 col=vec3(1.);
-         #if MODE==0
-           float c=cos(turn),s=sin(turn);
-           p=mat2(c,s,-s,c)*p;
-           p.x*=1.26+.8*abs(sin(turn*1.97));
-           p.x+=.18*p.y*p.y;
-           float k=length(p*vec2(1.+.28*p.y,1.1));
-           alpha*=1.-smoothstep(.72,1.,k);
-           col=mix(vec3(1.,.83,.86),mix(vec3(.90,.44,.16),vec3(1.,.78,.28),seed.x),autumn);
-           col+=.07*(1.-abs(p.x));
-         #elif MODE==1
-           float streak=abs(p.x-.21*p.y);
-           alpha*=(1.-smoothstep(.016,.104,streak))*(1.-p.y*p.y)*.53;
-           col=vec3(.78,.87,.94);
-         #else
-           alpha*=(1.-smoothstep(.28,1.,length(p)))*(.74+.24*sin(turn));
-           col=vec3(.97,.99,1.);
-         #endif
-         gl_FragColor=vec4(col,alpha*(1.-.44*seed.z));
-       }`
-   });
-   const obj=new T.Points(geo,material);
-   obj.layers.enable(2);
-   obj.frustumCulled=false;obj.renderOrder=1101;obj.visible=false;
-   obj.name=['Petals','Rain','Snow'][mode];
-   scene.add(obj);batches.push({obj,u,n});
- }
- return (camera,ratio,c,density)=>{
-   for(let i=0;i<batches.length;i++){
-     const {obj,u,n}=batches[i];
-     const amount=i===0?(c.pink+c.amber)*(1-.84*Math.max(c.wet,c.snow)):i===1?c.wet:c.snow;
-     const count=Math.floor(n*density);
-     obj.visible=amount>.004&&count>0;
-     if(!obj.visible)continue;
-     obj.geometry.setDrawRange(0,count);
-     u.pixel.value=ratio;u.strength.value=amount;u.front.value=camera.near;
-     u.autumn.value=c.amber;
-   }
- };
-}
-
 export class SeasonWeatherManager{
  constructor({T,scene,camera,renderer,sun,amb,sky,campus,mobile,invalidate}){
    Object.assign(this,{T,scene,camera,renderer,sun,amb,sky,campus,mobile,invalidate});
@@ -142,18 +49,17 @@ export class SeasonWeatherManager{
    this.season='spring';this.weather='clear';this.auto=false;
    this.density=this.reduced.matches?0:.65;
    this.presets={};
-   for(const s of order)for(const w of Object.keys(WEATHER))this.presets[s+w]=preset(T,s,w);
+   for(const s of order)for(const w of ALLOWED[s])this.presets[s+w]=preset(T,s,w);
    this.current=preset(T,this.season,this.weather);
    this.start=preset(T,this.season,this.weather);
    this.goal=this.presets.springclear;
-   this.snow=0;this.wet=0;this.t=1;this.elapsed=0;this.clock=0;this.last=0;this.dirty=true;
+   this.snow=0;this.startSnow=0;this.wet=0;this.t=1;this.elapsed=0;this.clock=0;this.last=0;this.dirty=true;
    const u=this.uniforms={};
    for(const k of ['Time','Snow','Wet','Cold','Autumn','Breeze'])u['sw'+k]={value:0};
    for(const k of ['Cherry','Gold','Tree','Fir','Grass','Sky'])u['sw'+k]={value:new T.Color()};
    bindClimate(campus,u);
-   this.particles=particleField(T,scene,mobile,u.swTime);
+   this.particles=createWeatherField(T,scene,campus,mobile,u.swTime);
    this.panel=weatherPanel(this,SEASONS,WEATHER);
-   this.backdrop=new StillView(T,scene,renderer);
    this.shadowTime=-1;this.mapAz=-100;this.mapAlt=-100;
    renderer.shadowMap.enabled=true;
    renderer.shadowMap.type=T.PCFShadowMap;
@@ -169,14 +75,17 @@ export class SeasonWeatherManager{
  }
  attachRace(street){bindCircuit(street,this.uniforms);}
  phase(next){
-   this.backdrop.reset();
    this.driving=next==='drive';
    this.last=0;this.shadowTime=-1;
    this.panel.mode(next);this.changed();
  }
  changed(){this.dirty=true;this.panel.sync();this.invalidate();}
+ allowed(weather){return ALLOWED[this.season].includes(weather);}
  choose(season,weather){
-   if(!SEASONS[season]||!WEATHER[weather])return;
+   if(!order.includes(season))return;
+   if(!ALLOWED[season].includes(weather))weather=weather==='rain'?'cloudy':'clear';
+   if(season===this.season&&weather===this.weather)return;
+   this.startSnow=this.snow;
    for(const k of COLORS)this.start[k].copy(this.current[k]);
    for(const k of NUMBERS)this.start[k]=this.current[k];
    if(this.season!==season)this.elapsed=0;
@@ -203,8 +112,15 @@ export class SeasonWeatherManager{
    const f=this.t*this.t*(3-2*this.t);
    for(const k of NUMBERS)c[k]=mix(this.start[k],this.goal[k],f);
    for(const k of COLORS)c[k].lerpColors(this.start[k],this.goal[k],f);
-   this.snowTarget=c.frost+(1-c.frost)*c.snow;
-   this.snow=mix(this.snow,this.snowTarget,1-Math.exp(-dt/(c.wet>.1?3:c.snow>.1?8:4)));
+   if(this.season==='winter'){
+     this.snowTarget=c.frost+(1-c.frost)*c.snow;
+     this.snow=mix(this.snow,this.snowTarget,1-Math.exp(-dt/(c.snow>.1?8:4)));
+   }else{
+     // Finite melt shared by manual, interrupted and automatic transitions.
+     this.snowTarget=0;
+     this.snow=this.startSnow*(1-f);
+     c.snow=this.start.snow*(1-f)*(1-f);
+   }
    this.wet=mix(this.wet,c.wet,1-Math.exp(-dt/(c.wet>this.wet?.68:2.8)));
    u.swWet.value=this.wet;u.swSnow.value=this.snow;u.swCold.value=c.cold+.23*c.snow;
    u.swTime.value=this.clock;u.swBreeze.value=this.reduced.matches?0:c.breeze*this.density*smoothSummer(c.breeze);
@@ -231,58 +147,9 @@ export class SeasonWeatherManager{
      renderer.shadowMap.needsUpdate=true;
      this.shadowTime=now;this.mapAz=c.az;this.mapAlt=c.alt;
    }
-   this.particles(camera,Math.min(1.75,renderer.domElement.width/Math.max(1,renderer.domElement.clientWidth)),c,this.density);
+   this.particles(c,this.density,this.driving);
  }
 }
 
 
 const smoothSummer=b=>clamp((b-.55)/.45);
-
-// At a fixed overhead viewpoint particles are entirely in front of the campus.
-// Keep its antialiased colour in GPU memory. Near buildings or in the car, draw
-// the normal depth-tested scene. No extra render target during camera movement.
-class StillView{
- constructor(T,scene,renderer){
-   this.T=T;this.scene=scene;this.renderer=renderer;
-   this.view=new T.Matrix4();this.projection=new T.Matrix4();
-   this.drops=['Petals','Rain','Snow'].map(name=>scene.getObjectByName(name));
-   this.image={value:null};
-   const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-     uniforms:{saved:this.image},depthTest:false,depthWrite:false,toneMapped:false,
-     vertexShader:`varying vec2 vScreen;void main(){vScreen=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-     fragmentShader:`varying vec2 vScreen;uniform sampler2D saved;void main(){gl_FragColor=texture2D(saved,vScreen);}`
-   }));
-   quad.layers.set(2);quad.frustumCulled=false;quad.renderOrder=-10;quad.name='StillCampus';
-   scene.add(quad);this.reset();
- }
- reset(){this.valid=false;this.rest=0;}
- draw(env){
-   const {scene,renderer,drops}=this,{camera}=env,canvas=renderer.domElement;
-   const changed=!this.view.equals(camera.matrixWorld)||!this.projection.equals(camera.projectionMatrix);
-   if(changed){
-     this.view.copy(camera.matrixWorld);this.projection.copy(camera.projectionMatrix);
-     this.reset();
-   }
-   if(changed||camera.position.y<68||env.t<1||env.uniforms.swBreeze.value>.002||
-      !(drops[0].visible||drops[1].visible||drops[2].visible)||++this.rest<2){
-     this.valid=false;
-     renderer.render(scene,camera);return;
-   }
-   const w=canvas.width,h=canvas.height,img=this.image.value;
-   if(!img||img.image.width!==w||img.image.height!==h){
-     img?.dispose();
-     this.image.value=new this.T.FramebufferTexture(w,h);this.valid=false;
-   }
-   if(!this.valid||Math.abs(env.snow-this.snow)>.015||Math.abs(env.wet-this.wet)>.021||renderer.shadowMap.needsUpdate){
-     for(const p of drops)p.layers.disable(0);
-     renderer.render(scene,camera);
-     renderer.copyFramebufferToTexture(this.image.value);
-     for(const p of drops)p.layers.enable(0);
-     this.wet=env.wet;this.snow=env.snow;this.valid=true;
-   }
-   const mask=camera.layers.mask;
-   camera.layers.set(2);
-   renderer.render(scene,camera);
-   camera.layers.mask=mask;
- }
-}

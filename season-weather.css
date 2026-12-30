@@ -27,6 +27,8 @@
 #app #season-toggle>svg{width:16px;height:16px;transition:transform .3s}
 #season-toggle[aria-expanded=true]>svg{transform:rotate(180deg)}
 #season-settings{padding:0 12px 10px}
+#season-panel .sw-row.sw-weather{grid-template-columns:repeat(3,minmax(0,1fr))}
+#season-panel .sw-weather button[hidden]{display:none}
 #season-panel .sw-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:3px 0 7px}
 #app #season-panel .sw-row button{background:#123e3d0a;border-radius:10px;min-height:44px}
 #app #season-panel .sw-row svg{width:18px;height:18px}

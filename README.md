@@ -1,14 +1,14 @@
 # 南京工程学院 · 江宁校区三维导览
 
-[进入校园](https://superdajitui.github.io/tianyin-lake-circuit/?v=37) · [观看赛道讲解](https://superdajitui.github.io/tianyin-lake-circuit/assets/guide-v36/tianyin.mp4) · [设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=35)
+[进入校园](https://superdajitui.github.io/tianyin-lake-circuit/?v=38) · [观看赛道讲解](https://superdajitui.github.io/tianyin-lake-circuit/assets/guide-v36/tianyin.mp4) · [设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=35)
 
-首页展示学海湾与南馆。校园首帧就绪后，选择「自由浏览」或「天印湖街道赛」。两种模式共用 V37 校园和天气设置。
+首页展示学海湾与南馆。校园首帧就绪后，选择「自由浏览」或「天印湖街道赛」。两种模式共用 V38 校园和天气设置。
 
 ## 四季与天气
 
-自由浏览右上角的花朵按钮可以展开或收起面板。选择春、夏、秋、冬，再搭配晴、阴、雨、雪。开启「季节自动轮换」后，每季停留约 75 秒，天气保持所选状态。「粒子密度」调到零可以关闭飘落效果。驾驶中可通过「更多 → 四季与天气」调整，雨雪只影响画面，车辆抓地力沿用原设置。
+自由浏览右上角的花朵按钮可以展开或收起面板。春夏秋可选晴、阴、雨，冬季可选晴、阴、雪。开启「季节自动轮换」后，每季停留约 75 秒。下雪时离开冬季会转晴，降雪与积雪随过渡一起退去。雨天转入冬季会转阴。「粒子密度」调到零可以关闭飘落效果。驾驶中可通过「更多 → 四季与天气」调整，雨雪只影响画面，车辆抓地力沿用原设置。
 
-沿学海湾观察树冠和水面，在萃园广场查看新铺的道路、路缘石与过街标线。冬天晴日有薄霜，持续降雪时屋顶、草坪和树冠会逐渐变白。
+将光标放在路面上滚轮放大，或在手机上双指放大，可以近看路缘和石板。转到逸夫图书馆旁，绕树冠和楼体观察雨雪遮挡。冬天晴日有薄霜，持续降雪时屋顶、草坪和树冠会逐渐变白。
 
 ## 自由浏览
 
@@ -32,7 +32,7 @@
 
 在仓库根目录执行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地校园](http://127.0.0.1:8000/)。需要支持 WebGL 2 的浏览器。
 
-- [下载后还原 NJIT-37.glb、编辑 Blender 工程与运行天气测试](source/njit37/README.md)。
+- [下载后还原 NJIT-38.glb、编辑 Blender 工程与运行天气测试](source/njit38/README.md)。
 - [还原 NJIT-34.glb 和 NJIT-34.blend](source/njit34/README.md) 也介绍了经管楼建模、按需加载、路面高程、围栏碰撞与回归测试。
 - [校园底模建模记录](source/njit33/README.md) 保留原始建筑与历史机位的核对方法。
 - [建模和驾驶开发历史](https://github.com/Superdajitui/tianyin-lake-circuit/blob/c6018254e6120718534da86fd8e6e46bad6a0d48/README.md) 保留此前各次的调整说明。

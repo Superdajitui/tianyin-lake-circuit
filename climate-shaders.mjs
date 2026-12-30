@@ -45,14 +45,6 @@ const shade=`
     roughnessFactor=mix(roughnessFactor,.117+.073*(1.-puddle),damp);
     totalEmissiveRadiance+=swSky*(.034+.32*pow(clamp(facing,0.,1.),3.))*damp;
     frost=swK>9.5?.9:swK>8.5?.46:.135;
-    #ifdef SW_PAVEMENT
-      float seam=min(mod(swP.x+1.2*mod(floor(swP.z/1.2),2.),2.4),mod(swP.z,1.2));
-      diffuseColor.rgb*=1.-.18*(1.-smoothstep(.005,.021,seam))*(1.-smoothstep(24.,118.,length(cameraPosition-swP)));
-    #endif
-    #ifdef SW_ASPHALT
-      float grit=fract(52.982*fract(dot(floor(swP.xz*63.),vec2(.06711,.005837))));
-      diffuseColor.rgb*=1.+(grit-.5)*.15*(1.-smoothstep(6.,42.,length(cameraPosition-swP)));
-    #endif
   }
   float dust=swSnow*upward*frost*(.934+.066*hue);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.864,.921,.977),dust);
@@ -82,13 +74,9 @@ export function bindClimate(campus,uniforms){
    o.receiveShadow=true;
    if(!k||seen.has(m))return;
    seen.add(m);
-   if(m.name==='Mat_Road_Marking'){
-     m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;
-   }
    const old=m.onBeforeCompile,cache=m.customProgramCacheKey();
-   const defines=(grove?'#define SW_GROVE\n':'')+(k===2&&m.map?'#define SW_TERRAIN\n':'')+
-     (k===9?'#define SW_PAVEMENT\n':'')+(m.name.includes('Road_Asphalt')?'#define SW_ASPHALT\n':'');
-   m.customProgramCacheKey=()=>cache+'-seasons-37-'+k+defines;
+   const defines=(grove?'#define SW_GROVE\n':'')+(k===2&&m.map?'#define SW_TERRAIN\n':'');
+   m.customProgramCacheKey=()=>cache+'-seasons-38-'+k+defines;
    m.onBeforeCompile=(shader,renderer)=>{
      old.call(m,shader,renderer);
      Object.assign(shader.uniforms,uniforms);

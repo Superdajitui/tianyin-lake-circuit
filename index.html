@@ -29,9 +29,11 @@ try {
 <link rel="stylesheet" href="race-lap-pair-v229.css">
 <link rel="stylesheet" href="race-pause-v2210.css">
 <link rel="stylesheet" href="njit.css?r=36">
+<link rel="stylesheet" href="season-weather.css?r=37">
 </head>
 <body data-ready="loading" data-mode="map" data-phase="loading">
 <main id="app">
+  <aside id="season-panel" aria-label="四季与天气" hidden></aside>
   <div class="viewport" id="viewport" aria-label="南京工程学院三维校园"></div>
   <div class="vignette" aria-hidden="true"></div>
   <div id="speed-wash" aria-hidden="true"></div>
@@ -47,6 +49,7 @@ try {
           <button type="button" class="mode" data-mode="hood" aria-pressed="false">车载</button>
         </div>
         <button id="engine-sound" type="button" aria-label="切换引擎声" aria-pressed="true">引擎声</button>
+        <button id="drive-weather" type="button" aria-controls="season-panel">四季与天气</button>
         <button id="drive-browse" type="button">自由浏览</button>
         <button id="landscape-reset" type="button">复位</button>
         <small class="race-keyhint"><kbd>WASD</kbd> 驾驶 · <kbd>C</kbd> 视角 · <kbd>R</kbd> 复位 · <kbd>P</kbd> 暂停</small>
@@ -205,6 +208,6 @@ try {
   </dialog>
   <noscript><p class="notice">请开启 JavaScript 后浏览校园。</p></noscript>
 </main>
-<script type="module" src="app-njit.mjs?r=36"></script>
+<script type="module" src="app-njit.mjs?r=37"></script>
 </body>
 </html>

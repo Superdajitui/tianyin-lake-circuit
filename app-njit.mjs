@@ -1,10 +1,11 @@
 import './boot-compat-v21.js?v=21';
-import {loadCampus34} from './campus-v33.mjs?r=4';
+import {loadCampus37} from './campus-v37.mjs?r=37';
+import {SeasonWeatherManager} from './season-weather.mjs?r=37';
 import {downloadJSON} from './boot-transport-v214.mjs?r=34';
 import {requireStages,StageFailure} from './boot-stages-v214.mjs';
 import {startupReport,startupProgress} from './startup-diagnostics-v214.mjs';
 import {orbit,activateOrbit,setOrbitViewport,browseCameraDistance,orbitZoom,orbitMove} from './orbit-njit.mjs?r=2';
-import {batchCampus,skyDome} from './scene-njit.mjs?r=35';
+import {skyDome} from './scene-njit.mjs?r=37';
 import {circuitGuide} from './guide-njit.mjs?r=36';
 
 const $=id=>document.getElementById(id);
@@ -13,12 +14,20 @@ const observerButton=$('start'), viewport=$('viewport'),enter=$('enter-drive');
 const controls=document.querySelector('.experience-tools');
 let world,race,preparing,course,from='choice';
 const guide=circuitGuide($);
-let phase='loading',pending=0,timer=0;
+let phase='loading',pending=0,timer=0,animation=0;
+function animateCampus(now){
+ animation=0;
+ if(phase!=='browse'||document.hidden||!world)return;
+ if(!pending&&world.environment.needsFrame(now))world.drawCampus();
+ animation=requestAnimationFrame(animateCampus);
+}
 
 function switchTo(next){
+ if(animation){cancelAnimationFrame(animation);animation=0;}
  if(phase==='brief')guide.close();
  if(phase==='drive')race.leave();
  phase=next;document.body.dataset.phase=next;
+ world?.environment.phase(next);
  $('entrance').hidden=!['loading','choice'].includes(next);
  $('welcome').hidden=next!=='loading';
  $('experience-choice').hidden=next!=='choice';
@@ -36,6 +45,7 @@ function switchTo(next){
    document.activeElement?.blur();
    // Avoid briefly showing the previous driving frame.
    world.drawCampus();
+   animation=requestAnimationFrame(animateCampus);
  }
 }
 function invalidate(){
@@ -47,7 +57,10 @@ function invalidate(){
 }
 addEventListener('resize',invalidate,{passive:true});
 window.visualViewport?.addEventListener('resize',invalidate,{passive:true});
-document.addEventListener('visibilitychange',invalidate);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&phase==='browse'&&!animation)animation=requestAnimationFrame(animateCampus);
+ invalidate();
+});
 addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(phase==='brief'&&e.key==='Escape'&&!document.fullscreenElement){switchTo(from);return;}
@@ -113,13 +126,17 @@ async function createCampus(){
  sun.position.set(445,620,510);
  scene.add(amb,sun,sky);
  showProgress(7,'正在加载校园建筑与湖景…');
- const ready=await requireStages({'江宁校区':()=>loadCampus34(T,loader)},undefined,{idleMs:75000,hardMs:900000},'校园模型');
+ const ready=await requireStages({'江宁校区':()=>loadCampus37(T,loader,mobile)},undefined,{idleMs:75000,hardMs:900000},'校园模型');
  clearInterval(timer);
- const campus=ready['江宁校区'];
+ const {campus,mode:setTrees,update:prepareTrees}=ready['江宁校区'];
  showProgress(86,'正在整理校园街区…');
  await new Promise(resolve=>setTimeout(resolve,0));
- const setTrees=batchCampus(T,campus);
  scene.add(campus);viewport.appendChild(canvas);
+ const environment=new SeasonWeatherManager({T,scene,camera,renderer,sun,amb,sky,campus,mobile,invalidate});
+ function renderWeather(fog){
+   prepareTrees(camera);
+   environment.update(performance.now(),fog);
+ }
  let w=0,h=0,dpr=0,frames=0,average=.016,driving=false;
  const high=Math.min(devicePixelRatio||1,mobile?1.5:1.85);
  let driveScale=Math.min(high,mobile?1.24:1.5);
@@ -150,8 +167,7 @@ async function createCampus(){
    // Reuse the V33 water pass. The new sky is common to both modes.
    scene.getObjectByName('CuiyuanDay').visible=false;
    reflecting=on;
-   sun.position.set(445,620,510);
-   scene.fog.color.set(0xe1edf4);
+
  }
  function raceView(active){
    reflection(false);
@@ -173,10 +189,11 @@ async function createCampus(){
  function drawCampus(){
    place();
    const p=camera.position,fog=scene.fog.density;
+   renderWeather(fog);
    reflection(p.y<35&&Math.abs(p.x-33.5)<72&&p.z>63&&p.z<775);
-   scene.fog.density=fog;renderer.render(scene,camera);
+   environment.backdrop.draw(environment);
  }
- showProgress(93,'正在绘制校园全景…');place();
+ showProgress(93,'正在绘制校园全景…');place();renderWeather(scene.fog.density);
  let problem='';
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
    problem=gl.getShaderInfoLog(vertex)||gl.getShaderInfoLog(fragment)||'图形着色器异常';
@@ -191,8 +208,8 @@ async function createCampus(){
  const gl=renderer.getContext();
  if(problem||gl.isContextLost()||gl.getError()===gl.OUT_OF_MEMORY)
    throw new StageFailure('校园首帧绘制失败');
- document.body.dataset.campus='v34';
- return {T,scene,camera,renderer,loader,drawCampus,raceView,resize,resized};
+ document.body.dataset.campus='v37';
+ return {T,scene,camera,renderer,loader,drawCampus,raceView,resize,resized,environment,renderWeather};
 }
 
 function raceProgress(value,text){
@@ -211,7 +228,7 @@ async function prepareRace(){
          $('brief-length').textContent=(course.track.length/1000).toFixed(3)+' km';
          guide.setMap(i=>layout.planView($('plan'),course,i));
          raceProgress(32,'正在加载赛车与护栏…');
-       }),import('./race-njit.mjs?r=35.1')
+       }),import('./race-njit.mjs?r=37')
    ]);
    race=await module.assembleRace(world,course,(n,m)=>{
      raceProgress(35+Math.round(45*n/m),n===m?'正在铺设赛道…':'正在加载赛车与护栏…');
@@ -244,7 +261,7 @@ async function main(){
  mark('正在启动校园导览');
  timer=setInterval(()=>{
    const s=startupProgress();
-   const fraction=Math.min(1,Math.max(s.bytes/23994860,(s.verified+s.cached)/76));
+   const fraction=Math.min(1,Math.max(s.bytes/26487373,(s.verified+s.cached)/84));
    if(fraction>0)showProgress(7+fraction*74,fraction>=.999?'正在展开校园模型…':null);
  },240);
  try{

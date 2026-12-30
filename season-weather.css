@@ -1,0 +1,55 @@
+/* Paper-coloured glass, a season accent, and a compact label at small widths. */
+#season-panel{
+ --ink:#1a4140;--accent:#285951;--wash:#e6efe9;
+ position:absolute;z-index:8;right:max(18px,env(safe-area-inset-right));top:max(76px,calc(env(safe-area-inset-top) + 65px));
+ width:264px;max-width:calc(100vw - 28px);max-height:calc(100dvh - 94px - env(safe-area-inset-bottom));
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ background:linear-gradient(127deg,#fffefad4,#f0f8f1d2 78%);color:var(--ink);
+ border:1px solid #ffffffce;border-radius:17px;
+ box-shadow:0 6px 28px #102b3730,inset 0 1px 1px #fff;
+ backdrop-filter:blur(17px) saturate(1.1);-webkit-backdrop-filter:blur(17px) saturate(1.1);
+ font:500 13px/1.4 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+ pointer-events:auto;text-shadow:none;-webkit-tap-highlight-color:transparent;
+}
+#season-panel[data-tone=spring]{--accent:#875262;--wash:#f5e5e7}
+#season-panel[data-tone=autumn]{--accent:#8c5027;--wash:#f9ebd9}
+#season-panel[data-tone=winter]{--accent:#3e647d;--wash:#dceaf3}
+#app #season-panel button{display:flex;align-items:center;justify-content:center;gap:5px;
+ border:0;box-shadow:none;color:inherit;background:transparent;font:inherit;cursor:pointer;
+ padding:0;margin:0;letter-spacing:0;touch-action:manipulation;transition:background .25s,color .25s}
+#app #season-panel button:focus-visible,#season-panel input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#app #season-panel #season-toggle{width:100%;justify-content:start;padding:11px 14px;gap:9px;min-height:48px}
+#season-panel:has([aria-expanded=false]){width:fit-content;border-radius:26px}
+#season-toggle[aria-expanded=false] strong{display:none}
+#season-toggle strong{font-weight:650;letter-spacing:.05em;font-size:14px}
+#season-panel .sw-state{margin-left:auto;font-weight:600;font-size:13px;letter-spacing:.05em;color:var(--accent)}
+#season-panel .sw-mark{display:flex;color:var(--accent)}
+#app #season-toggle>svg{width:16px;height:16px;transition:transform .3s}
+#season-toggle[aria-expanded=true]>svg{transform:rotate(180deg)}
+#season-settings{padding:0 12px 10px}
+#season-panel .sw-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:3px 0 7px}
+#app #season-panel .sw-row button{background:#123e3d0a;border-radius:10px;min-height:44px}
+#app #season-panel .sw-row svg{width:18px;height:18px}
+@media(hover:hover){#app #season-panel .sw-row button:hover{background:var(--wash);color:var(--accent)}}
+#app #season-panel .sw-row button[aria-pressed=true]{background:var(--accent);color:white}
+#season-panel .sw-options{border-top:1px solid #1d493f24;margin:12px 3px 0;padding-top:5px}
+#season-panel label{display:flex;align-items:center;justify-content:space-between;min-height:32px;cursor:pointer}
+#season-panel output{color:var(--accent);font-variant-numeric:tabular-nums}
+#season-panel input{accent-color:var(--accent);cursor:pointer;margin:0}
+#season-panel [type=range]{display:block;width:100%;height:20px;touch-action:pan-y}
+#season-panel [role=switch]{appearance:none;width:33px;height:20px;border-radius:12px;background:#a7b8b3;padding:3px;transition:background .25s}
+#season-panel [role=switch]::before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 1px 4px #1b43372f;transition:transform .2s}
+#season-panel [role=switch]:checked{background:var(--accent)}
+#season-panel [role=switch]:checked::before{transform:translateX(13px)}
+body[data-phase=drive] #season-panel{z-index:45;top:max(70px,env(safe-area-inset-top));max-height:calc(100dvh - 88px)}
+@media(max-width:780px),(max-height:610px){
+ #season-panel{right:max(11px,env(safe-area-inset-right));top:max(63px,calc(env(safe-area-inset-top) + 58px));max-height:calc(100dvh - 78px - env(safe-area-inset-bottom))}
+ #app #season-panel #season-toggle{min-height:42px;padding:9px 12px}
+}
+@media(max-height:545px){
+ #season-panel,#app #season-panel:not([hidden]){right:max(67px,calc(env(safe-area-inset-right) + 62px));max-height:calc(100dvh - 76px)}
+ #season-panel .sw-options{margin-top:7px;padding-top:0}
+ #season-panel label{min-height:26px}
+ #app #season-panel .sw-row button{min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){#app #season-panel *{transition:none!important}}

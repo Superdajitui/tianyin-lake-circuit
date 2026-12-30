@@ -1,0 +1,55 @@
+{
+  "version": 37,
+  "baseSHA256": "131cdc70ac9b4be50303558fe297bc6b8d1246a69cf452fa8880affb3d59e001",
+  "sha256": "b872cf0fb301a909a7c0dd2c50f6c5627e64f1215ea333aa667e990b49cb8646",
+  "layerSHA256": "be874f5a044198f57e3bdb49606ae7b27bf3424b276974e6532d759be829abec",
+  "bytes": 2492513,
+  "unpackedBytes": 6998820,
+  "modelBytes": 64915160,
+  "triangles": 1800288,
+  "expanded": 3144852,
+  "instances": 3983,
+  "parts": [
+    [
+      "part-00.bin",
+      315000,
+      "0479591d4c96e7c9b4b9be0920bb2dd28645a3490758a190d9a1c064bea397e4"
+    ],
+    [
+      "part-01.bin",
+      315000,
+      "ff0e0d8189e4562f8072083d549fcdcda176dfcb9c566445e1318ba98bec2892"
+    ],
+    [
+      "part-02.bin",
+      315000,
+      "4b5411892b780b6c51e79cd243c34aa2b4750a85cd2ee439b2cd17f06fab52ea"
+    ],
+    [
+      "part-03.bin",
+      315000,
+      "d51883ca4e2f353d1bde7cb7aa63a4a0e2a80d0199c3ed98d077d1b7f25a6863"
+    ],
+    [
+      "part-04.bin",
+      315000,
+      "cdfa14aca9ec94f0f0d5d5180695bc713965a7973c6aafeeac182927cff4ad60"
+    ],
+    [
+      "part-05.bin",
+      315000,
+      "94f5279d5a7cde0fc4b4f227147c7831b2ffa789c6ca4806c264dd0ebe3609ec"
+    ],
+    [
+      "part-06.bin",
+      315000,
+      "864a9098318b45f4e4e94571571e25776d7f1ebcc0784b93092c91dfb37d6393"
+    ],
+    [
+      "part-07.bin",
+      287513,
+      "d0a1d38590960def5bd7337ddba9f45aabf5b3e01ab9483ca66ff755cc13f409"
+    ]
+  ],
+  "encoding": "delta-planes-gzip"
+}

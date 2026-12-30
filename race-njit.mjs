@@ -26,6 +26,7 @@ export async function assembleRace(world,course,progress){
  const recordsKey='njit.35.street-circuit.local-sector-records';
  const drive=createDrive(track,{bodyWalls,elevation,sectorRecords:readRecords(),onSectorRecords:saveRecords});
  const racing=buildStreet(T,course);
+ world.environment.attachRace(racing);
  const ride=new T.Group();racing.add(ride);
  const shadow=new T.Mesh(new T.PlaneGeometry(2.7,3.55,4,4),new T.ShaderMaterial({
    transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
@@ -339,7 +340,7 @@ function frame(now){
  const tone=live?raceTone:null;
  // Keep polling for input while parked, without repainting a stationary car.
  if(Math.abs(s.speed)>.001||Math.abs(s.steering)>.001||jump)lastMotion=now;
- if(jump||world.resized()||(!racePaused&&!padTesting&&now-lastMotion<550))draw(s,(padTesting||racePaused)?0:simDt);
+ if(jump||world.resized()||world.environment.needsFrame(now)||(!racePaused&&!padTesting&&now-lastMotion<550))draw(s,(padTesting||racePaused)?0:simDt);
  if(now<noticeUntil&&raceOptions.hidden)notice.hidden=false;else if(!notice.hidden)notice.hidden=true;
  if(now-(window.lastHud??0)>37){
    window.lastHud=now;sectorHUD(s.sectors);
@@ -372,6 +373,7 @@ function frame(now){
      if(Math.abs(camera.fov-speedFov)>.10){camera.fov=speedFov;camera.updateProjectionMatrix();}
      if(jump||!live){eye.copy(desire);jump=false;}else{eye.lerp(desire,1-Math.exp(-dt*(mode==='hood'?46:24)));}
    camera.position.copy(eye);camera.lookAt(target);
+   world.renderWeather(.00335);
    renderer.render(scene,camera);
  }
  document.body.dataset.car='formula-v11';document.body.dataset.collision='body';

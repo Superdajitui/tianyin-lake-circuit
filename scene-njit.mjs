@@ -18,6 +18,13 @@ export function batchCampus(T,campus) {
    const base=plant?sourceCount:0;
    if(plant){bases.set(mesh.name,base);sourceCount+=g.attributes.position.count;}
    const solar=Number(mesh.name.endsWith('_solar32'));
+   // A single byte survives merging. With this tag walls, roofs, grass and
+   // regional foliage can share a draw call without accepting the same snow.
+   const name=m.name;
+   const kind=name.startsWith('Mat_Roof_')?1:name.startsWith('Mat_Grass')?2:
+     name.startsWith('Mat_Leaf_Sakura')?3:name.startsWith('Mat_Leaf_Ginkgo')?4:
+     name.startsWith('Mat_Leaf_Deciduous')?5:name.startsWith('Mat_Leaf_Evergreen')?6:
+     name.startsWith('Mat_Lamp_')?7:name.startsWith('Mat_Road_')?8:0;
    const pos=g.attributes.position.array,idx=g.index.array;
    biggest=Math.max(biggest,pos.length/3);
    const where=new Uint16Array(idx.length/3);
@@ -29,18 +36,18 @@ export function batchCampus(T,campus) {
      if(!ids.has(cell)){ids.set(cell,local.length);local.push(cell);}
      where[i/3]=ids.get(cell);cell.n+=3;
    }
-   inputs.push({mesh,pos,idx,where,local,base});
+   inputs.push({mesh,pos,idx,where,local,base,kind});
  }
  // Indexed vertices are reused within each tile. RGB bytes hold linear
  // colours, without a normal buffer for the flat-shaded architectural meshes.
  const owner=new Int32Array(biggest),mapped=new Uint32Array(biggest);
  let next=0;
- for(const {mesh,pos,idx,where,local,base} of inputs){
+ for(const {mesh,pos,idx,where,local,base,kind} of inputs){
    const color=mesh.material.color;
    const r=Math.round(color.r*255),g=Math.round(color.g*255),b=Math.round(color.b*255);
    for(const cell of local){
      if(!cell.xyz){
-       cell.xyz=new Float32Array(cell.n*3);cell.rgb=new Uint8Array(cell.n*3);
+       cell.kind=new Uint8Array(cell.n);cell.xyz=new Float32Array(cell.n*3);cell.rgb=new Uint8Array(cell.n*3);
        cell.ix=cell.n<65536?new Uint16Array(cell.n):new Uint32Array(cell.n);
        cell.count=0;
      }
@@ -53,7 +60,7 @@ export function batchCampus(T,campus) {
        const u=cell.count++,p=3*u,a=j*3;
        owner[j]=cell.tag;mapped[j]=u;
        cell.xyz[p]=pos[a];cell.xyz[p+1]=pos[a+1];cell.xyz[p+2]=pos[a+2];
-       cell.rgb[p]=r;cell.rgb[p+1]=g;cell.rgb[p+2]=b;
+       cell.kind[u]=kind;cell.rgb[p]=r;cell.rgb[p+1]=g;cell.rgb[p+2]=b;
      }
      if(base&&i%3===0)cell.original[cell.w/3]=base+j;
      cell.ix[cell.w++]=mapped[j];
@@ -66,11 +73,12 @@ export function batchCampus(T,campus) {
  for(const [id,cell] of tiles){
    const g=new T.BufferGeometry(),n=3*cell.count;
    g.setAttribute('position',new T.BufferAttribute(cell.xyz.subarray(0,n),3));
+   g.setAttribute('campusKind',new T.BufferAttribute(cell.kind.subarray(0,cell.count),1));
    g.setAttribute('color',new T.BufferAttribute(cell.rgb.subarray(0,n),3,true));
    g.setIndex(new T.BufferAttribute(cell.ix,1));
    g.computeBoundingSphere();
    const mesh=new T.Mesh(g,mats[cell.solar]);
-   mesh.name='Block_'+id;
+   mesh.name='Block_'+id;mesh.material.name='Campus_Blocks';
    if(cell.original)plantTiles.push({geo:g,original:cell.original});
    campus.add(mesh);
  }
@@ -116,6 +124,8 @@ export function batchCampus(T,campus) {
 export function skyDome(T) {
  const dome=new T.Mesh(new T.SphereGeometry(1,40,24),new T.ShaderMaterial({
    side:T.BackSide,depthWrite:false,toneMapped:false,fog:false,
+   uniforms:{skyHigh:{value:new T.Vector3()},skyLow:{value:new T.Vector3()},skyHaze:{value:new T.Color()},sunDir:{value:new T.Vector3()},
+     skyLight:{value:new T.Vector3()},cloudCover:{value:0},sunVisibility:{value:1}},
    vertexShader:`varying vec3 dir;
     void main(){
       dir=position;
@@ -123,6 +133,8 @@ export function skyDome(T) {
       gl_Position=p.xyww;
     }`,
    fragmentShader:`varying vec3 dir;
+    uniform vec3 skyHigh,skyLow,sunDir,skyLight,skyHaze;
+    uniform float cloudCover,sunVisibility;
     float hash(vec2 p){
       vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
       q+=dot(q,q.yzx+33.33);
@@ -141,17 +153,19 @@ export function skyDome(T) {
     }
     void main(){
       vec3 d=normalize(dir);float h=d.y;
-      vec3 sky=mix(vec3(.897,.938,.957),vec3(.185,.493,.789),pow(smoothstep(-.035,.74,h),.46));
-      float s=max(0.,dot(d,normalize(vec3(.66,.48,-.62))));
-      sky+=vec3(1.,.83,.52)*(.21*pow(s,9.)+.47*pow(s,135.)+.74*smoothstep(.99973,.99991,s));
+      vec3 sky=mix(skyLow,skyHigh,pow(smoothstep(-.045,.69,h),.39));
+      float s=max(0.,dot(d,sunDir));
+      sky+=skyLight*sunVisibility*(.21*pow(s,9.)+.47*pow(s,135.)+.74*smoothstep(.99973,.99991,s));
       if(h>0.){
         vec2 p=d.xz*vec2(1.21,1.84)/(.086+h)+vec2(1.25,8.41);
         float n=clouds(p);
         vec3 white=mix(vec3(.81,.868,.917),vec3(1.,.99,.961),smoothstep(.51,.72,n));
-        sky=mix(sky,white,smoothstep(.476,.696,n)*smoothstep(.0,.14,h)*.94);
+        white=mix(white,skyLow*(.81+.22*n),cloudCover);
+        sky=mix(sky,white,smoothstep(.53-.36*cloudCover,.76-.28*cloudCover,n)*smoothstep(.0,.14,h)*.91);
       }else{
-        sky=mix(sky,vec3(.50,.59,.58),smoothstep(.00,.75,-h));
+        sky=mix(sky,skyHaze,smoothstep(.00,.32,-h));
       }
+      sky=mix(sky,skyHaze,(.40+.49*cloudCover)*(1.-smoothstep(.0,.24,abs(h))));
       gl_FragColor=vec4(sky,1.);
     }`
  }));

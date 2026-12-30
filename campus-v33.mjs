@@ -2,7 +2,7 @@ import {downloadJSON,downloadBytes} from './boot-transport-v214.mjs?r=34';
 
 const root=new URL('./assets/campus-v33/',import.meta.url);
 
-async function unpack(bytes){
+export async function unpack(bytes){
  if(typeof DecompressionStream==='function'){
    try{
      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -96,6 +96,7 @@ async function loadCampus(T,loader,current){
    m.gateCount!==5||!m.ringClosed)throw Error('校园地表或建筑缺失');
  scene.position.set(49,0,265);
  scene.name='NJIT_Hongjing_1';
+ scene.userData.baseSHA256=digest;
  scene.traverse(o=>{
    if(!o.isMesh)return;
    const mat=o.material;
@@ -205,21 +206,23 @@ async function loadCampus(T,loader,current){
      if(scene.visible){amb.intensity=dusk?.52:1.92;sun.intensity=dusk?.27:2.63;}
    }
    if(!day.parent)root.add(day);
-   if(on){
+   const managed=!!root.getObjectByName('JiangningSky');
+   if(on&&!managed){
      day.position.copy(camera.position);
      sun.position.set(445,620,510);
      root.fog.color.set(dusk?0x736674:0xe1e8ee);root.fog.density=dusk?.005:.00136;
-   }else if(day.visible&&scene.visible){
+   }else if(!managed&&day.visible&&scene.visible){
      sun.position.set(490,570,-388);
      root.fog.color.set(0x9ea89b);root.fog.density=.00025;
    }
-   day.visible=!!on;
+   day.visible=!!on&&!managed;
    water.weight.value=0;
    if(!on||camera.position.y>35||Math.abs(camera.position.x-33.5)>72
       ||camera.position.z<63||camera.position.z>775)return;
    camera.updateMatrixWorld();
    reflected.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-   if(!target||!previous.equals(reflected)){
+   if(!target||!previous.equals(reflected)||Math.abs((scene.userData.reflectPower??0)-sun.intensity)>.08){
+     scene.userData.reflectPower=sun.intensity;
      if(!target)target=new T.WebGLRenderTarget(960,640,{depthBuffer:true});
      previous.copy(reflected);
      const m=reflectionCamera;

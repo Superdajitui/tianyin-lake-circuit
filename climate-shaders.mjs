@@ -22,21 +22,32 @@ const shade=`
            *smoothstep(-.006,.042,diffuseColor.g-diffuseColor.r)
            *smoothstep(-1.53,-1.12,swP.y);
     #endif
-    diffuseColor.rgb*=mix(vec3(1.),swGrass,grass);
+    float luma=dot(diffuseColor.rgb,vec3(.213,.715,.072));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(luma),.16+.14*grass)*mix(vec3(1.),swGrass,grass);
     frost=grass*.87;
   }else if(swK>2.5 && swK<6.5){
     vec3 tint=swK<3.5?swCherry:swK<4.5?swGold:swK<5.5?swTree:swFir;
-    if(swK>4.5&&swK<5.5)tint=mix(tint,vec3(.49,.117,.057),swAutumn*(.38+.35*hue));
+    if(swK>4.5&&swK<5.5)tint=mix(tint,vec3(.397,.124,.072),swAutumn*(.38+.35*hue));
     #ifdef SW_GROVE
       float ao=vColor.r;
-      diffuseColor.rgb=tint*ao*(1.+.083*hue);
+      // The GLB cutout supplies the leaf veins and transparencies.
+      diffuseColor.rgb=tint*ao*texture2D(map,vMapUv).rgb*(1.37+.14*hue);
     #else
       float ao=clamp(.74+1.24*diffuseColor.g,.72,1.19);
       diffuseColor.rgb=tint*ao*(1.+.085*hue);
     #endif
+    #ifdef SW_GROVE
+      // Light transmitted through the crown softens the back of each shoot.
+      totalEmissiveRadiance+=diffuseColor.rgb*(.085+.08*max(-swN.y,0.));
+    #endif
     frost=.81;
   }else if(swK>6.5 && swK<7.5){
     totalEmissiveRadiance+=vec3(1.,.455,.126)*(.05+.93*swCold);
+  }else if(swK>10.5){
+    float facing=1.-abs(dot(swN,normalize(cameraPosition-swP)));
+    roughnessFactor=.25;
+    metalnessFactor=.44;
+    totalEmissiveRadiance+=swSky*(.015+.12*facing*facing);
   }else if(swK>7.5){
     float facing=1.-max(0.,dot(swN,normalize(cameraPosition-swP)));
     float puddle=.5+.27*hue+.23*sin(swP.x*1.14+sin(swP.z*.64));
@@ -60,7 +71,7 @@ function kind(n){
  if(n.startsWith('Mat_Leaf_Deciduous'))return 5;
  if(n.startsWith('Mat_Leaf_Evergreen'))return 6;
  if(n.startsWith('Mat_Lamp_'))return 7;
- if(n.startsWith('Mat_Road_Sidewalk'))return 9;
+ if(n.startsWith('Mat_Road_Plaza')||n.startsWith('Mat_Road_Sidewalk'))return 9;
  if(/^Mat_Road_(Curb|GardenEdge)/.test(n))return 10;
  return n.startsWith('Mat_Road_')?8:0;
 }
@@ -69,29 +80,40 @@ export function bindClimate(campus,uniforms){
  const seen=new Set();
  campus.traverse(o=>{
    if(!o.isMesh)return;
-   const m=o.material,k=kind(m.name),grove=o.isInstancedMesh;
-   o.castShadow=grove||k===-1||(!k&&!/Terrain|Paving|Verge/.test(o.name));
+   const m=o.material,k=kind(m.name),grove=o.isInstancedMesh&&k>=3&&k<=6;
+   o.castShadow=grove||k===-1||k===1||(!k&&!/Terrain|Paving|Verge/.test(o.name));
    o.receiveShadow=true;
    if(!k||seen.has(m))return;
    seen.add(m);
    const old=m.onBeforeCompile,cache=m.customProgramCacheKey();
    const defines=(grove?'#define SW_GROVE\n':'')+(k===2&&m.map?'#define SW_TERRAIN\n':'');
-   m.customProgramCacheKey=()=>cache+'-seasons-38-'+k+defines;
+   m.customProgramCacheKey=()=>cache+'-seasons-39-'+k+defines;
    m.onBeforeCompile=(shader,renderer)=>{
      old.call(m,shader,renderer);
      Object.assign(shader.uniforms,uniforms);
-     shader.vertexShader=header+(k<0?'attribute float campusKind;\n':'')+shader.vertexShader.replace(
+     shader.vertexShader=defines+header+(k<0?'attribute float campusKind;\n':'')+shader.vertexShader.replace(
        '#include <begin_vertex>',`#include <begin_vertex>
        swK=${k<0?'campusKind':k.toFixed(1)};
        vec4 localSite=vec4(transformed,1.);
        #ifdef USE_INSTANCING
          localSite=instanceMatrix*localSite;
+       #endif
+       #ifdef SW_GROVE
          float phase=dot(instanceMatrix[3].xz,vec2(.109,.164));
          float sway=swBreeze*smoothstep(2.35,8.35,position.y)*sin(swTime*1.17+phase+.3*position.y);
          transformed.x+=.065*sway;
          transformed.z+=.026*sway;
        #endif
        swP=(modelMatrix*localSite).xyz;`);
+     // Batched flat masonry has no vertex normals. Its lighting normals
+     // are reconstructed per fragment. Supply a safe direction for PCF bias.
+     if(k===-1)shader.vertexShader=shader.vertexShader.replace(
+       '#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=vec3(0.,1.,0.);');
+     if(grove)shader.vertexShader=shader.vertexShader.replace(
+       '#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+         vec3 canopy=normalize((position-vec3(0.,4.9,0.))*vec3(1.,.64,1.));
+         objectNormal=normalize(.37*objectNormal+.82*canopy);
+       `);
      shader.fragmentShader=defines+header+shader.fragmentShader.replace(
        '#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+shade);
    };

@@ -21,7 +21,7 @@ export function batchCampus(T,campus) {
    // A single byte survives merging. With this tag walls, roofs, grass and
    // regional foliage can share a draw call without accepting the same snow.
    const name=m.name;
-   const kind=name.startsWith('Mat_Roof_')?1:name.startsWith('Mat_Grass')?2:
+   const kind=mesh.userData.glazing?11:name.startsWith('Mat_Roof_')?1:name.startsWith('Mat_Grass')?2:
      name.startsWith('Mat_Leaf_Sakura')?3:name.startsWith('Mat_Leaf_Ginkgo')?4:
      name.startsWith('Mat_Leaf_Deciduous')?5:name.startsWith('Mat_Leaf_Evergreen')?6:
      name.startsWith('Mat_Lamp_')?7:name.startsWith('Mat_Road_')?8:0;

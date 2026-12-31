@@ -1,11 +1,11 @@
 import './boot-compat-v21.js?v=21';
-import {loadCampus38,closeupFloor} from './campus-v38.mjs?r=38';
-import {SeasonWeatherManager} from './season-weather.mjs?r=38';
+import {loadCampus39,closeupFloor} from './campus-v39.mjs?r=39';
+import {SeasonWeatherManager} from './season-weather.mjs?r=39';
 import {downloadJSON} from './boot-transport-v214.mjs?r=34';
 import {requireStages,StageFailure} from './boot-stages-v214.mjs';
 import {startupReport,startupProgress} from './startup-diagnostics-v214.mjs';
-import {orbit,activateOrbit,setOrbitViewport,browseCameraDistance,orbitZoom,orbitMove} from './orbit-njit.mjs?r=38';
-import {skyDome} from './scene-njit.mjs?r=38';
+import {orbit,activateOrbit,setOrbitViewport,browseCameraDistance,orbitZoom,orbitMove} from './orbit-njit.mjs?r=39';
+import {skyDome} from './scene-njit.mjs?r=39';
 import {circuitGuide} from './guide-njit.mjs?r=36';
 
 const $=id=>document.getElementById(id);
@@ -126,7 +126,7 @@ async function createCampus(){
  sun.position.set(445,620,510);
  scene.add(amb,sun,sky);
  showProgress(7,'正在加载校园建筑与湖景…');
- const ready=await requireStages({'江宁校区':()=>loadCampus38(T,loader,mobile,renderer.capabilities.getMaxAnisotropy())},undefined,{idleMs:75000,hardMs:900000},'校园模型');
+ const ready=await requireStages({'江宁校区':()=>loadCampus39(T,loader,mobile,renderer.capabilities.getMaxAnisotropy())},undefined,{idleMs:75000,hardMs:900000},'校园模型');
  clearInterval(timer);
  const {campus,mode:setTrees,update:prepareTrees}=ready['江宁校区'];
  showProgress(86,'正在整理校园街区…');
@@ -140,14 +140,23 @@ async function createCampus(){
  }
  let w=0,h=0,dpr=0,frames=0,average=.016,driving=false;
  const high=Math.min(devicePixelRatio||1,mobile?1.5:1.85);
+ let lastDrivePaint=0,latePaints=0;
  let driveScale=Math.min(high,mobile?1.24:1.5);
  function resized(){return w!==viewport.clientWidth||h!==viewport.clientHeight;}
  function resize(dt=0){
    const a=viewport.clientWidth||innerWidth,b=viewport.clientHeight||innerHeight;
+   if(driving){
+     const now=performance.now();
+     // Recover even on very slow GPUs, where the physics stall guard returns zero dt.
+     if(lastDrivePaint&&now-lastDrivePaint>260&&now-lastDrivePaint<3000){
+       if(++latePaints>=2){driveScale=Math.min(driveScale,.61);latePaints=0;}
+     }else latePaints=0;
+     lastDrivePaint=now;
+   }
    if(driving&&dt>0&&dt<.3){
      average+=(dt-average)*.055;
      if(++frames>=70){
-       if(average>.041)driveScale=Math.max(.76,driveScale-.12);
+       if(average>.041&&driveScale>.76)driveScale=Math.max(.76,driveScale-.12);
        else if(average<.02)driveScale=Math.min(high,driveScale+.055);
        frames=0;
      }
@@ -172,7 +181,7 @@ async function createCampus(){
  }
  function raceView(active){
    reflection(false);
-   driving=active;setTrees(active,course.clearTrees);
+   driving=active;lastDrivePaint=latePaints=0;setTrees(active,course.clearTrees);
    camera.far=active?485:7600;camera.near=active?.24:1;
    camera.updateProjectionMatrix();
    scene.fog.density=active?.00335:.00043;
@@ -213,7 +222,7 @@ async function createCampus(){
  const gl=renderer.getContext();
  if(problem||gl.isContextLost()||gl.getError()===gl.OUT_OF_MEMORY)
    throw new StageFailure('校园首帧绘制失败');
- document.body.dataset.campus='v38';
+ document.body.dataset.campus='v39';
  return {T,scene,camera,renderer,loader,drawCampus,raceView,resize,resized,environment,renderWeather};
 }
 
@@ -233,7 +242,7 @@ async function prepareRace(){
          $('brief-length').textContent=(course.track.length/1000).toFixed(3)+' km';
          guide.setMap(i=>layout.planView($('plan'),course,i));
          raceProgress(32,'正在加载赛车与护栏…');
-       }),import('./race-njit.mjs?r=38')
+       }),import('./race-njit.mjs?r=39')
    ]);
    race=await module.assembleRace(world,course,(n,m)=>{
      raceProgress(35+Math.round(45*n/m),n===m?'正在铺设赛道…':'正在加载赛车与护栏…');

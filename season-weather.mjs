@@ -1,19 +1,19 @@
-import {createWeatherField} from './weather-field.mjs?r=38';
-import {bindClimate,bindCircuit} from './climate-shaders.mjs?r=38';
-import {weatherPanel} from './weather-panel.mjs?r=38';
+import {createWeatherField} from './weather-field.mjs?r=39';
+import {bindClimate,bindCircuit} from './climate-shaders.mjs?r=39';
+import {weatherPanel} from './weather-panel.mjs?r=39';
 
 // Light azimuth and elevation are in degrees. Fog is relative to the useful
 // viewing distance (whole campus, landmark, or cockpit). Colours are sRGB.
 export const SEASONS={
  spring:{label:'春',name:'春日',sun:0xffe4c9,alt:39,az:44,power:2.41,ambient:0xe6eeff,fill:1.92,
    fog:0xecedf1,mist:1.08,high:0x88c0e2,low:0xf6f6f5,sky:0xffdbb0,
-   leaves:[0xffcfce,0xa6c26e,0x89b468,0x486e52],grass:0xf5ffe3,shadow:.42,pink:1,breeze:.32},
+   leaves:[0xecd0c7,0xa5b47b,0x819869,0x4d6956],grass:0xebe8da,shadow:.62,pink:1,breeze:.32},
  summer:{label:'夏',name:'盛夏',sun:0xfff4df,alt:66,az:64,power:3.02,ambient:0xddeeff,fill:1.76,
-   fog:0xd3e7f1,mist:.74,high:0x3584ca,low:0xe0f1f9,sky:0xffefc9,
-   leaves:[0x498555,0x68a247,0x41784c,0x2d6049],grass:0xc8f8cb,shadow:.61,breeze:1},
+   fog:0xd3e7f1,mist:.74,high:0x578fbc,low:0xe0f1f9,sky:0xffefc9,
+   leaves:[0x55764e,0x789359,0x4c7051,0x37574a],grass:0xd7e5d8,shadow:.69,breeze:1},
  autumn:{label:'秋',name:'金秋',sun:0xffc998,alt:26,az:138,power:2.95,ambient:0xffecd9,fill:1.84,
    fog:0xf1d2a7,mist:1.02,high:0x739bc0,low:0xffe8c6,sky:0xffbb71,
-   leaves:[0xb55f42,0xf2c053,0xd08b49,0x355e48],grass:0xffe2ae,shadow:.5,amber:1,breeze:.45},
+   leaves:[0xad6a50,0xe0b760,0xc18a54,0x455f50],grass:0xffe2ae,shadow:.6,amber:1,breeze:.45},
  winter:{label:'冬',name:'冬日',sun:0xfff4eb,alt:30,az:42,power:2.01,ambient:0xcce2ff,fill:2.12,
    fog:0xdde7f2,mist:1.22,high:0x88add1,low:0xf4f8fc,sky:0xffead7,
    leaves:[0x968788,0x98967f,0x818378,0x3f655d],grass:0xd5d4ca,shadow:.32,cold:1,frost:.39,breeze:.12}
@@ -61,6 +61,7 @@ export class SeasonWeatherManager{
    this.particles=createWeatherField(T,scene,campus,mobile,u.swTime);
    this.panel=weatherPanel(this,SEASONS,WEATHER);
    this.shadowTime=-1;this.mapAz=-100;this.mapAlt=-100;
+   this.direction=new T.Vector3();this.shadowSpan=0;
    renderer.shadowMap.enabled=true;
    renderer.shadowMap.type=T.PCFShadowMap;
    renderer.shadowMap.autoUpdate=false;
@@ -133,7 +134,23 @@ export class SeasonWeatherManager{
    const g=sky.material.uniforms;
    const el=c.alt*Math.PI/180,az=c.az*Math.PI/180;
    g.sunDir.value.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));
-   sun.position.copy(g.sunDir.value).multiplyScalar(1830);
+   // Snap the light volume to a small set of zones. Reuse the depth
+   // map while orbiting inside a zone, without blurring nearby shadows.
+   const eye=camera.position,dir=camera.getWorldDirection(this.direction);
+   const span=eye.y>295?1000:eye.y>105?465:eye.y>39?230:134;
+   const lead=Math.min(span*.46,Math.max(35,eye.y/Math.max(.27,-dir.y)));
+   const x=span===1000?0:eye.x+lead*dir.x,z=span===1000?88:eye.z+lead*dir.z;
+   const target=sun.target.position;
+   const shift=this.shadowSpan!==span||Math.abs(target.x-x)>span*.39||Math.abs(target.z-z)>span*.39;
+   if(shift){
+     this.shadowSpan=span;
+     target.set(x,0,z);
+     const cam=sun.shadow.camera;
+     Object.assign(cam,{left:-span,right:span,bottom:-span,top:span,near:Math.max(50,1720-1.7*span),far:1940+1.7*span});
+     cam.updateProjectionMatrix();
+     sun.shadow.bias=-.000085;sun.shadow.normalBias=Math.min(.22,span*.00046);
+   }
+   sun.position.copy(g.sunDir.value).multiplyScalar(1830).add(target);
    g.skyHaze.value.copy(c.fog).convertLinearToSRGB();
    g.skyHigh.value.set(c.high.r,c.high.g,c.high.b);
    g.skyLow.value.set(c.low.r,c.low.g,c.low.b);
@@ -142,7 +159,7 @@ export class SeasonWeatherManager{
    sun.shadow.intensity=c.shadow;
    sun.shadow.radius=1+2.25*c.cloud+1.15*c.cold;
    // Freeze the map for static sun angles. Weather only changes shadow contrast.
-   if(this.shadowTime<0||((Math.abs(c.az-this.mapAz)+Math.abs(c.alt-this.mapAlt)>1.7)&&
+   if(shift||this.shadowTime<0||((Math.abs(c.az-this.mapAz)+Math.abs(c.alt-this.mapAlt)>1.7)&&
      now-this.shadowTime>(this.mobile?410:215))||(this.t===1&&previous<1)){
      renderer.shadowMap.needsUpdate=true;
      this.shadowTime=now;this.mapAz=c.az;this.mapAlt=c.alt;

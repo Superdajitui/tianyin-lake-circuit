@@ -15,16 +15,15 @@ const shade=`
   if(swK>.5 && swK<1.5){
     frost=.88;
   }else if(swK>1.5 && swK<2.5){
-    float grass=1.;
-    #ifdef SW_TERRAIN
-      // The original terrain includes roads, the lake, running tracks and grass.
-      grass=smoothstep(.014,.068,diffuseColor.g-diffuseColor.b)
-           *smoothstep(-.006,.042,diffuseColor.g-diffuseColor.r)
-           *smoothstep(-1.53,-1.12,swP.y);
+    #ifdef SW_LAWN
+      // A second rotated sample breaks up recurring tufts in the turf.
+      vec2 shifted=mat2(.58,.43,-.43,.58)*vMapUv+vec2(.32,.67);
+      float turfMix=.37+.14*sin(.24*swP.x+.071*swP.z);
+      diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(map,shifted).rgb*vColor.rgb,turfMix);
     #endif
     float luma=dot(diffuseColor.rgb,vec3(.213,.715,.072));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(luma),.16+.14*grass)*mix(vec3(1.),swGrass,grass);
-    frost=grass*.87;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(luma),.30)*swGrass*(1.+.064*hue);
+    frost=.87;
   }else if(swK>2.5 && swK<6.5){
     vec3 tint=swK<3.5?swCherry:swK<4.5?swGold:swK<5.5?swTree:swFir;
     if(swK>4.5&&swK<5.5)tint=mix(tint,vec3(.397,.124,.072),swAutumn*(.38+.35*hue));
@@ -45,7 +44,7 @@ const shade=`
     totalEmissiveRadiance+=vec3(1.,.455,.126)*(.05+.93*swCold);
   }else if(swK>10.5){
     float facing=1.-abs(dot(swN,normalize(cameraPosition-swP)));
-    roughnessFactor=.25;
+    roughnessFactor=clamp(roughnessFactor,.16,.35);
     metalnessFactor=.44;
     totalEmissiveRadiance+=swSky*(.015+.12*facing*facing);
   }else if(swK>7.5){
@@ -62,7 +61,7 @@ const shade=`
   roughnessFactor=mix(roughnessFactor,.86,dust);
 `;
 
-function kind(n){
+export function surfaceKind(n){
  if(n==='Campus_Blocks')return -1;
  if(n.startsWith('Mat_Roof_'))return 1;
  if(n.startsWith('Mat_Grass')||n==='CY_Boundary_Verge'||n==='CY_Square_Paving'||n.startsWith('CY_Paving30'))return 2;
@@ -80,14 +79,14 @@ export function bindClimate(campus,uniforms){
  const seen=new Set();
  campus.traverse(o=>{
    if(!o.isMesh)return;
-   const m=o.material,k=kind(m.name),grove=o.isInstancedMesh&&k>=3&&k<=6;
+   const m=o.material,k=m.name==='Mat_ArchitecturalGlass'||(m.name!=='Campus_Blocks'&&m.userData.bake==='Glaze')?11:surfaceKind(m.name),grove=o.isInstancedMesh&&k>=3&&k<=6;
    o.castShadow=grove||k===-1||k===1||(!k&&!/Terrain|Paving|Verge/.test(o.name));
    o.receiveShadow=true;
    if(!k||seen.has(m))return;
    seen.add(m);
    const old=m.onBeforeCompile,cache=m.customProgramCacheKey();
-   const defines=(grove?'#define SW_GROVE\n':'')+(k===2&&m.map?'#define SW_TERRAIN\n':'');
-   m.customProgramCacheKey=()=>cache+'-seasons-39-'+k+defines;
+   const defines=grove?'#define SW_GROVE\n':k===2&&m.map&&m.vertexColors?'#define SW_LAWN\n':'';
+   m.customProgramCacheKey=()=>cache+'-seasons-40-'+k+defines;
    m.onBeforeCompile=(shader,renderer)=>{
      old.call(m,shader,renderer);
      Object.assign(shader.uniforms,uniforms);

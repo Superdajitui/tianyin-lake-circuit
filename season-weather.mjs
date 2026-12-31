@@ -1,6 +1,6 @@
-import {createWeatherField} from './weather-field.mjs?r=39';
-import {bindClimate,bindCircuit} from './climate-shaders.mjs?r=39';
-import {weatherPanel} from './weather-panel.mjs?r=39';
+import {createWeatherField} from './weather-field.mjs?r=40';
+import {bindClimate,bindCircuit} from './climate-shaders.mjs?r=40';
+import {weatherPanel} from './weather-panel.mjs?r=40';
 
 // Light azimuth and elevation are in degrees. Fog is relative to the useful
 // viewing distance (whole campus, landmark, or cockpit). Colours are sRGB.

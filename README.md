@@ -1,10 +1,12 @@
 # 南京工程学院 · 江宁校区三维导览
 
-[进入校园](https://superdajitui.github.io/tianyin-lake-circuit/?v=39) · [观看赛道讲解](https://superdajitui.github.io/tianyin-lake-circuit/assets/guide-v36/tianyin.mp4) · [设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=35)
+[进入校园](https://superdajitui.github.io/tianyin-lake-circuit/?v=40) · [观看赛道讲解](https://superdajitui.github.io/tianyin-lake-circuit/assets/guide-v36/tianyin.mp4) · [设备检测](https://superdajitui.github.io/tianyin-lake-circuit/check-v21.html?v=35)
 
-首页展示学海湾与南馆。校园首帧就绪后，选择「自由浏览」或「天印湖街道赛」。两种模式共用 V39 校园和天气设置。
+首页展示学海湾与南馆。校园首帧就绪后，选择「自由浏览」或「天印湖街道赛」。两种模式共用 V40 校园和天气设置。
 
 学海湾弧形楼与双柱之间现为步行广场。两侧支路在石墩前结束，驾驶模式单独铺设临时赛道。新模型用凹窗、窗台和金属窗梃替换 35 组原有贴图立面，保留 4,907 棵树。可查看[清理前的树木相交记录](source/njit39/tree-issues.csv)和[复检方法](source/njit39/README.md)。
+
+学海湾南桥和引道共用路面。湖堤北口的旧路缘已移除，宽窄路交界加入渐变和圆角。路面、植被、河岸及建筑使用按米铺设的 PBR 材质。新版校园分块首次传输约 46.05 MB，可按块校验和缓存。详见[模型说明和复核方法](source/njit40/README.md)。
 
 ## 四季与天气
 
@@ -34,7 +36,7 @@
 
 在仓库根目录执行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地校园](http://127.0.0.1:8000/)。需要支持 WebGL 2 的浏览器。
 
-- [下载后还原 NJIT-39.glb、编辑 Blender 工程与运行天气测试](source/njit39/README.md)。
+- [下载后还原 NJIT-40.glb、编辑 Blender 工程与运行天气测试](source/njit40/README.md)。
 - [还原 NJIT-34.glb 和 NJIT-34.blend](source/njit34/README.md) 也介绍了经管楼建模、按需加载、路面高程、围栏碰撞与回归测试。
 - [校园底模建模记录](source/njit33/README.md) 保留原始建筑与历史机位的核对方法。
 - [建模和驾驶开发历史](https://github.com/Superdajitui/tianyin-lake-circuit/blob/c6018254e6120718534da86fd8e6e46bad6a0d48/README.md) 保留此前各次的调整说明。
@@ -49,4 +51,4 @@
 - Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 - 开放地图校准：[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。教学楼立面参考[南京工程学院校园风光](https://www.njit.edu.cn/info/1033/23483.htm)，未嵌入照片。
-- 预览渲染的 CC0 材质来自 [Poly Haven](https://polyhaven.com/) 和 [ambientCG](https://ambientcg.com/)。Three.js、Cannon-es 和附带第三方解码器的许可证随库保留。网格以 [meshoptimizer](https://github.com/zeux/meshoptimizer) 压缩。
+- 预览渲染的 CC0 材质来自 [Poly Haven](https://polyhaven.com/) 和 [ambientCG](https://ambientcg.com/)。Three.js、Cannon-es 和附带第三方解码器的许可证随库保留。V40 校园按属性字节分组，使用差分与 gzip 压缩。

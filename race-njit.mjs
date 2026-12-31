@@ -317,12 +317,17 @@ function lapResultHUD(state){
    if(field.parentElement.dataset.timed!==timed)field.parentElement.dataset.timed=timed;
  }
 }
-let lastMotion=0;
+let lastMotion=0,slowFrames=0;
 function frame(now){
  anim=requestAnimationFrame(frame);
  if(!live||document.hidden)return;
 
- const dt=raceFrameSeconds(now,time)||((time&&now-time<=750)?Math.min(.25,(now-time)/1000):0);time=now;
+ // Keep the pause guard for a single stall or a suspended tab. Consecutive
+ // slow frames in a focused, visible race still need bounded solver ticks.
+ const gap=time?now-time:0;
+ slowFrames=gap>750&&gap<5000&&document.hasFocus()?slowFrames+1:0;
+ const dt=raceFrameSeconds(now,time)||(gap>0&&gap<=750?.25:slowFrames>=2?.18:0);
+ time=now;
  const padTesting=padDialog.open,focused=document.hasFocus();
  try{padSnapshot=Array.from(navigator.getGamepads?.()??[]);}catch{padSnapshot=[];}
  const padToggled=padPauseEdges.read(padSnapshot,live&&!padTesting&&focused)&&togglingRacePause();

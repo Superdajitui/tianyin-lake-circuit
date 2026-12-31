@@ -4,7 +4,7 @@ import {surfaceKind} from './climate-shaders.mjs?r=40';
 
 const root=new URL('./assets/campus-v40/',import.meta.url);
 const deployed=root.href==='https://superdajitui.github.io/tianyin-lake-circuit/assets/campus-v40/';
-const mirror='https://raw.githubusercontent.com/Superdajitui/tianyin-lake-circuit/main/assets/campus-v40/';
+const mirror='https://raw.githubusercontent.com/Superdajitui/tianyin-lake-circuit/0dd97171d0a9e93e18e838a5fd3a29abab041dd6/assets/campus-v40/';
 const validHash=h=>typeof h==='string'&&/^[0-9a-f]{64}$/.test(h);
 
 // Inverse of source/njit40/pack.py. The GLB header and images are unchanged.
@@ -27,7 +27,7 @@ export function restoreLayer(raw){
  }
  return raw;
 }
-async function loadModel(loader){
+async function loadModel(loader,mobile,onProgress){
  const m=await downloadJSON(new URL('manifest.json',root));
  if(m.version!==40||m.encoding!=='delta-planes-gzip'||!validHash(m.sha256)||
     !Array.isArray(m.parts)||!m.parts.length||m.parts.length>240||m.unpackedBytes>165e6||
@@ -35,7 +35,7 @@ async function loadModel(loader){
        !Number.isInteger(size)||size<1||size>320000||!validHash(sha))||
     m.parts.reduce((n,p)=>n+p[1],0)!==m.bytes)throw Error('校园资源清单无效');
  const zipped=new Uint8Array(m.bytes);
- let next=0,offset=0;
+ let next=0,offset=0,completed=0;
  async function worker(){
    while(next<m.parts.length){
      const [file,bytes,expectedSHA256]=m.parts[next++],at=offset;
@@ -43,9 +43,11 @@ async function loadModel(loader){
      zipped.set(new Uint8Array(await downloadBytes(new URL(file,root),{
        source:'campus40',bytes,expectedSHA256,keep:false,alternate:deployed?new URL(file,mirror):undefined
      })),at);
+     completed+=bytes;
+     onProgress?.(completed,m.bytes);
    }
  }
- await Promise.all([worker(),worker(),worker(),worker()]);
+ await Promise.all(Array.from({length:mobile?4:6},worker));
  const raw=await unpack(zipped);
  if(raw.byteLength!==m.unpackedBytes)throw Error('校园模型长度异常');
  restoreLayer(raw);
@@ -309,9 +311,9 @@ function tuneSurfaces(T,campus,probe,mobile,limit){
  });
 }
 
-export async function loadCampus40(T,loader,mobile,limit){
+export async function loadCampus40(T,loader,mobile,limit,onProgress){
  const reflection=new T.TextureLoader().loadAsync(new URL('probe.jpg',root).href).catch(()=>null);
- const {scene:campus,meta,m}=await loadModel(loader);
+ const {scene:campus,meta,m}=await loadModel(loader,mobile,onProgress);
  const probe=await reflection;
  if(probe){
    probe.colorSpace=T.SRGBColorSpace;

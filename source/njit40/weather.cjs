@@ -10,7 +10,7 @@ async function run(){
   const errors=[],assets=new Set();
   p.on('pageerror',e=>{errors.push(e.message);console.error(e);});
   p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource')){errors.push(m.text());console.error(m.text().slice(0,660));}});
-  p.on('response',r=>{if(r.ok()&&r.url().includes('campus-v40/part-'))assets.add(new URL(r.url()).pathname);});
+  p.on('response',r=>{if(r.ok()&&r.url().includes('campus-v40/part-'))assets.add(new URL(r.url()).pathname.split('/').pop());});
   const click=sel=>mobile?p.tap(sel):p.click(sel);
   const shot=async name=>{if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,(mobile?'phone-':'desk-')+name+'.jpg'),quality:93});};
   const phase=state=>p.waitForFunction(s=>document.body.dataset.phase===s,state,{timeout:100000});

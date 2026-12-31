@@ -1,9 +1,9 @@
 import './boot-compat-v21.js?v=21';
-import {loadCampus40,closeupFloor} from './campus-v40.mjs?r=40';
+import {loadCampus40,closeupFloor} from './campus-v40.mjs?r=40.1';
 import {SeasonWeatherManager} from './season-weather.mjs?r=40';
 import {downloadJSON} from './boot-transport-v214.mjs?r=34';
 import {requireStages,StageFailure} from './boot-stages-v214.mjs';
-import {startupReport,startupProgress} from './startup-diagnostics-v214.mjs';
+import {startupReport} from './startup-diagnostics-v214.mjs';
 import {orbit,activateOrbit,setOrbitViewport,browseCameraDistance,orbitZoom,orbitMove} from './orbit-njit.mjs?r=40';
 import {skyDome} from './scene-njit.mjs?r=40';
 import {circuitGuide} from './guide-njit.mjs?r=36';
@@ -14,7 +14,7 @@ const observerButton=$('start'), viewport=$('viewport'),enter=$('enter-drive');
 const controls=document.querySelector('.experience-tools');
 let world,race,preparing,course,from='choice';
 const guide=circuitGuide($);
-let phase='loading',pending=0,timer=0,animation=0;
+let phase='loading',pending=0,animation=0;
 function animateCampus(now){
  animation=0;
  if(phase!=='browse'||document.hidden||!world)return;
@@ -78,7 +78,7 @@ function showProgress(value,label){
  if(label&&$('load-status').textContent!==label){$('load-status').textContent=label;mark(label);}
 }
 function bootError(message,graphicsUnavailable=false,deadlineNote=''){
- clearInterval(timer);switchTo('loading');
+ switchTo('loading');
  observerButton.hidden=false;$('percent').hidden=true;
  document.body.dataset.ready='error';
  $('load-status').textContent=message;
@@ -126,8 +126,15 @@ async function createCampus(){
  sun.position.set(445,620,510);
  scene.add(amb,sun,sky);
  showProgress(7,'正在加载校园建筑与湖景…');
- const ready=await requireStages({'江宁校区':()=>loadCampus40(T,loader,mobile,renderer.capabilities.getMaxAnisotropy())},undefined,{idleMs:75000,hardMs:900000},'校园模型');
- clearInterval(timer);
+ // Only count verified blocks once, including hits on the local cache.
+ function modelProgress(bytes,total){
+   const amount=(bytes/1e6).toFixed(1),size=(total/1e6).toFixed(1);
+   showProgress(7+74*bytes/total,bytes===total?'正在展开校园模型…':'正在加载校园　'+amount+' / '+size+' MB');
+ }
+ const ready=await requireStages({
+   '江宁校区':()=>loadCampus40(T,loader,mobile,renderer.capabilities.getMaxAnisotropy(),modelProgress)
+ },undefined,{idleMs:75000,hardMs:900000},'校园模型');
+ 
  const {campus,mode:setTrees,update:prepareTrees}=ready['江宁校区'];
  showProgress(86,'正在整理校园街区…');
  await new Promise(resolve=>setTimeout(resolve,0));
@@ -273,11 +280,6 @@ enter.onclick=()=>{
 
 async function main(){
  mark('正在启动校园导览');
- timer=setInterval(()=>{
-   const s=startupProgress();
-   const fraction=Math.min(1,Math.max(s.bytes/26487373,(s.verified+s.cached)/84));
-   if(fraction>0)showProgress(7+fraction*74,fraction>=.999?'正在展开校园模型…':null);
- },240);
  try{
    world=await createCampus();
    activateOrbit(()=>phase,invalidate);

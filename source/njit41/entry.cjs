@@ -4,7 +4,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 const {serve,close}=require('../njit40/browser.cjs');
 const path=require('node:path'),mobile=process.argv.includes('mobile'),live=!!process.env.WEB_ROOT;
 async function run(){
- const base=await serve(),url=base+(mobile?'mobile.html':live?'':'index.html')+'?v=41';
+ const base=await serve(),url=base+(mobile?'mobile.html':live?'':'index.html')+'?v=41.1';
  const browser=await chromium.launch({channel:process.platform==='win32'?'msedge':undefined,
    args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try{

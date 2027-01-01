@@ -1,6 +1,7 @@
 import './boot-compat-v21.js?v=21';
-import {loadCampus40,closeupFloor} from './campus-v40.mjs?r=40.1';
-import {SeasonWeatherManager} from './season-weather.mjs?r=40';
+import {createEntrance,screenStyles} from './entrance.mjs?r=41';
+import {loadCampus40,closeupFloor} from './campus-v40.mjs?r=41';
+import {SeasonWeatherManager} from './season-weather.mjs?r=41';
 import {downloadJSON} from './boot-transport-v214.mjs?r=34';
 import {requireStages,StageFailure} from './boot-stages-v214.mjs';
 import {startupReport} from './startup-diagnostics-v214.mjs';
@@ -28,14 +29,16 @@ function switchTo(next){
  if(phase==='drive')race.leave();
  phase=next;document.body.dataset.phase=next;
  world?.environment.phase(next);
- $('entrance').hidden=!['loading','choice'].includes(next);
- $('welcome').hidden=next!=='loading';
- $('experience-choice').hidden=next!=='choice';
+ entrance.mode(next);
  $('brief').hidden=next!=='brief';
  controls.hidden=controls.inert=next!=='browse';
  if(next==='drive'){race.enter();return;}
  document.body.dataset.mode='map';
- if(next==='choice')document.activeElement?.blur();
+ if(next==='choice'){
+   if(document.activeElement?.matches(':focus-visible')&&document.activeElement!==document.body)
+     $('choose-browse').focus({preventScroll:true});
+   else document.activeElement?.blur();
+ }
  if(next==='brief'){
    $('brief').scrollTop=0;
    $('cancel-race').focus({preventScroll:true});
@@ -72,23 +75,24 @@ addEventListener('keydown',e=>{
  $('campus-landmark').value='';invalidate();e.preventDefault();
 });
 
-function showProgress(value,label){
- const n=Math.max($('load-progress').value,Math.round(value));
- $('load-progress').value=n;$('percent').textContent=n+'%';
- if(label&&$('load-status').textContent!==label){$('load-status').textContent=label;mark(label);}
-}
+const entrance=createEntrance($,mark);
+const showProgress=entrance.progress;
+const startup=new AbortController();
 function bootError(message,graphicsUnavailable=false,deadlineNote=''){
+ if(startup.signal.aborted)return;
+ startup.abort();
+ entrance.fail();
  switchTo('loading');
  observerButton.hidden=false;$('percent').hidden=true;
  document.body.dataset.ready='error';
  $('load-status').textContent=message;
- $('welcome-note').textContent=graphicsUnavailable?'需要 WebGL 2 支持。请打开设备检测，或在系统浏览器中打开。':'可重试加载，或打开设备检测查看原因。';
+ $('welcome-note').textContent=graphicsUnavailable?'需要 WebGL 2 支持。请打开设备检测，或在系统浏览器中打开。':'已校验的分片会保留。请检查网络后重新加载。';
  $('boot-details').hidden=false;
- $('boot-details').open=true;
+ $('boot-details').open=false;
  $('boot-report').value=startupReport(message+(deadlineNote?'\n'+deadlineNote:''),{lastStage:globalThis.NjitBootV21?.stage});
  $('copy-boot-status').textContent='';
  $('load-progress').hidden=true;
- observerButton.disabled=false;observerButton.textContent='重试加载';
+ observerButton.disabled=false;observerButton.textContent='重新加载';
  observerButton.onclick=()=>location.reload();
 }
 $('copy-boot-report').addEventListener('click',async()=>{
@@ -101,12 +105,17 @@ $('copy-boot-report').addEventListener('click',async()=>{
  status.textContent='已选中报告，可长按复制。';
 });
 addEventListener('trackassetretry',()=>{
- if(phase==='loading')$('welcome-note').textContent='正在重试未完成的分片，已校验的进度会保留。';
+ if(phase==='loading'&&!startup.signal.aborted)$('welcome-note').textContent='正在重试未完成的分片，已校验的进度会保留。';
 });
 
 async function createCampus(){
  showProgress(3,'正在准备校园全景…');
- const [T,L]=await Promise.all([import('./vendor/three.module.min.js'),import('./vendor/addons/loaders/GLTFLoader-v21.js')]);
+ const modules=await requireStages({
+   '三维引擎':()=>import('./vendor/three.module.min.js'),
+   '模型加载器':()=>import('./vendor/addons/loaders/GLTFLoader-v21.js'),
+   '界面样式':screenStyles
+ },undefined,45000,'启动');
+ const T=modules['三维引擎'],L=modules['模型加载器'];
  const loader=new L.GLTFLoader(),mobile=matchMedia('(any-pointer: coarse)').matches;
  let renderer;
  try{
@@ -128,15 +137,18 @@ async function createCampus(){
  showProgress(7,'正在加载校园建筑与湖景…');
  // Only count verified blocks once, including hits on the local cache.
  function modelProgress(bytes,total){
-   const amount=(bytes/1e6).toFixed(1),size=(total/1e6).toFixed(1);
-   showProgress(7+74*bytes/total,bytes===total?'正在展开校园模型…':'正在加载校园　'+amount+' / '+size+' MB');
+   if(startup.signal.aborted)return;
+   const done=bytes===total;
+   $('welcome-note').textContent=done?'':'已校验 '+(bytes/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB';
+   showProgress(7+74*bytes/total,done?'正在展开校园模型…':'正在加载校园模型…');
  }
  const ready=await requireStages({
-   '江宁校区':()=>loadCampus40(T,loader,mobile,renderer.capabilities.getMaxAnisotropy(),modelProgress)
+   '校园模型':()=>loadCampus40(T,loader,mobile,renderer.capabilities.getMaxAnisotropy(),modelProgress,
+     ()=>showProgress(84,'正在准备材质与贴图…'),startup.signal)
  },undefined,{idleMs:75000,hardMs:900000},'校园模型');
- 
- const {campus,mode:setTrees,update:prepareTrees}=ready['江宁校区'];
- showProgress(86,'正在整理校园街区…');
+
+ const {campus,mode:setTrees,update:prepareTrees}=ready['校园模型'];
+ showProgress(89,'正在构建光影与四季环境…');
  await new Promise(resolve=>setTimeout(resolve,0));
  scene.add(campus);viewport.appendChild(canvas);
  const clearance=closeupFloor(T,campus);
@@ -214,7 +226,7 @@ async function createCampus(){
    reflection(p.y<35&&Math.abs(p.x-33.5)<72&&p.z>63&&p.z<775);
    renderer.render(scene,camera);
  }
- showProgress(93,'正在绘制校园全景…');place();renderWeather(scene.fog.density);
+ showProgress(94,'正在准备校园光影…');place();renderWeather(scene.fog.density);
  let problem='';
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
    problem=gl.getShaderInfoLog(vertex)||gl.getShaderInfoLog(fragment)||'图形着色器异常';
@@ -225,6 +237,7 @@ async function createCampus(){
    else renderer.compile(scene,camera);
    return true;
  }},undefined,60000,'图形准备');
+ showProgress(98,'正在绘制校园全景…');
  drawCampus();
  const gl=renderer.getContext();
  if(problem||gl.isContextLost()||gl.getError()===gl.OUT_OF_MEMORY)
@@ -268,8 +281,9 @@ function brief(){
  from=phase;switchTo('brief');
  if(!race&&!preparing)preparing=prepareRace();
 }
-$('choose-browse').onclick=()=>switchTo('browse');
-$('choose-drive').onclick=$('switch-experience').onclick=brief;
+$('choose-browse').onclick=()=>{if(phase==='choice')switchTo('browse');};
+$('choose-drive').onclick=()=>{if(phase==='choice')brief();};
+$('switch-experience').onclick=brief;
 $('cancel-race').onclick=()=>switchTo(from);
 $('drive-browse').onclick=()=>switchTo('browse');
 $('back-home').onclick=()=>switchTo('choice');
@@ -279,19 +293,21 @@ enter.onclick=()=>{
 };
 
 async function main(){
+ if(document.body.dataset.ready==='error')return;
  mark('正在启动校园导览');
  try{
    world=await createCampus();
    activateOrbit(()=>phase,invalidate);
-   showProgress(100,'校园已就绪');
+   if(!await entrance.finish()||startup.signal.aborted)return;
    document.body.dataset.ready='yes';document.body.dataset.render='3d';
    switchTo('choice');
  }catch(error){
    console.error(error,error.cause);
-   const label=error instanceof StageFailure?error.message:globalThis.NjitBootV21?.stage;
+   const failure=error.cause instanceof StageFailure?error.cause:error;
+   const label=failure instanceof StageFailure?failure.message:'校园场景';
    const gpu=label?.includes('WebGL');
-   const message=label==='连接超时'?'连接超时，请重试。已校验的分片会保留。':(label||'校园加载')+'未完成，请重试。';
-   bootError(gpu?label+'。':message,gpu,error.deadlineNote);
+   const message=label==='连接超时'?'加载超时':label.includes('失败')?label:'未能加载'+label;
+   bootError(gpu?label:message,gpu,failure.deadlineNote);
  }
 }
 main();

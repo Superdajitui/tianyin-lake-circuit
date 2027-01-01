@@ -1,3 +1,4 @@
+import {requireStages,StageFailure} from './boot-stages-v214.mjs';
 import {unpack} from './campus-v33.mjs?r=40';
 import {downloadJSON,downloadBytes} from './boot-transport-v214.mjs?r=34';
 import {surfaceKind} from './climate-shaders.mjs?r=40';
@@ -27,7 +28,7 @@ export function restoreLayer(raw){
  }
  return raw;
 }
-async function loadModel(loader,mobile,onProgress){
+async function loadModel(loader,mobile,onProgress,onDecode,signal){
  const m=await downloadJSON(new URL('manifest.json',root));
  if(m.version!==40||m.encoding!=='delta-planes-gzip'||!validHash(m.sha256)||
     !Array.isArray(m.parts)||!m.parts.length||m.parts.length>240||m.unpackedBytes>165e6||
@@ -38,6 +39,7 @@ async function loadModel(loader,mobile,onProgress){
  let next=0,offset=0,completed=0;
  async function worker(){
    while(next<m.parts.length){
+     if(signal?.aborted)throw signal.reason;
      const [file,bytes,expectedSHA256]=m.parts[next++],at=offset;
      offset+=bytes;
      zipped.set(new Uint8Array(await downloadBytes(new URL(file,root),{
@@ -48,6 +50,7 @@ async function loadModel(loader,mobile,onProgress){
    }
  }
  await Promise.all(Array.from({length:mobile?4:6},worker));
+ if(signal?.aborted)throw signal.reason;
  const raw=await unpack(zipped);
  if(raw.byteLength!==m.unpackedBytes)throw Error('校园模型长度异常');
  restoreLayer(raw);
@@ -55,7 +58,13 @@ async function loadModel(loader,mobile,onProgress){
    const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',raw));
    if(Array.from(sum,x=>x.toString(16).padStart(2,'0')).join('')!==m.sha256)throw Error('校园模型校验失败');
  }
+ if(signal?.aborted)throw signal.reason;
+ onDecode?.();
  const {scene,parser}=await loader.parseAsync(raw,root.href);
+ // GLTFLoader may resolve a failed embedded image as a null texture.
+ // This reuses the parser cache, without another fetch or image decode.
+ const textures=await parser.getDependencies('texture');
+ if(!textures.length||textures.some(t=>!t?.image))throw new StageFailure('校园材质贴图');
  return {scene,meta:parser.json.extras,m};
 }
 
@@ -311,14 +320,16 @@ function tuneSurfaces(T,campus,probe,mobile,limit){
  });
 }
 
-export async function loadCampus40(T,loader,mobile,limit,onProgress){
- const reflection=new T.TextureLoader().loadAsync(new URL('probe.jpg',root).href).catch(()=>null);
- const {scene:campus,meta,m}=await loadModel(loader,mobile,onProgress);
- const probe=await reflection;
- if(probe){
-   probe.colorSpace=T.SRGBColorSpace;
-   probe.mapping=T.EquirectangularReflectionMapping;
- }
+export async function loadCampus40(T,loader,mobile,limit,onProgress,onDecode,signal){
+ const [{scene:campus,meta,m},reflection]=await Promise.all([
+   loadModel(loader,mobile,onProgress,onDecode,signal),
+   requireStages({'玻璃反射贴图':()=>new T.TextureLoader().loadAsync(new URL('probe.jpg',root).href)},
+     undefined,45000,'环境贴图')
+ ]);
+ if(signal?.aborted)throw signal.reason;
+ const probe=reflection['玻璃反射贴图'];
+ probe.colorSpace=T.SRGBColorSpace;
+ probe.mapping=T.EquirectangularReflectionMapping;
  setupSite(T,campus,meta.terrain,m.sha256);
  const layer=new T.Group();
  layer.name='Campus_Dynamic';

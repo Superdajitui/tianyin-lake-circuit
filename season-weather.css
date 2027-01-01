@@ -35,14 +35,14 @@
 @media(hover:hover){#app #season-panel .sw-row button:hover{background:var(--wash);color:var(--accent)}}
 #app #season-panel .sw-row button[aria-pressed=true]{background:var(--accent);color:white}
 #season-panel .sw-options{border-top:1px solid #1d493f24;margin:12px 3px 0;padding-top:5px}
-#season-panel label{display:flex;align-items:center;justify-content:space-between;min-height:32px;cursor:pointer}
+#season-panel label{display:flex;align-items:center;justify-content:space-between;min-height:36px;cursor:pointer}
 #season-panel output{color:var(--accent);font-variant-numeric:tabular-nums}
 #season-panel input{accent-color:var(--accent);cursor:pointer;margin:0}
 #season-panel [type=range]{display:block;width:100%;height:20px;touch-action:pan-y}
-#season-panel [role=switch]{appearance:none;width:33px;height:20px;border-radius:12px;background:#a7b8b3;padding:3px;transition:background .25s}
+#season-panel [role=switch]{appearance:none;width:37px;height:22px;border-radius:12px;background:#687d77;padding:4px;transition:background .25s}
 #season-panel [role=switch]::before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 1px 4px #1b43372f;transition:transform .2s}
 #season-panel [role=switch]:checked{background:var(--accent)}
-#season-panel [role=switch]:checked::before{transform:translateX(13px)}
+#season-panel [role=switch]:checked::before{transform:translateX(15px)}
 body[data-phase=drive] #season-panel{z-index:45;top:max(70px,env(safe-area-inset-top));max-height:calc(100dvh - 88px)}
 @media(max-width:780px),(max-height:610px){
  #season-panel{right:max(11px,env(safe-area-inset-right));top:max(63px,calc(env(safe-area-inset-top) + 58px));max-height:calc(100dvh - 78px - env(safe-area-inset-bottom))}
@@ -51,7 +51,7 @@ body[data-phase=drive] #season-panel{z-index:45;top:max(70px,env(safe-area-inset
 @media(max-height:545px){
  #season-panel,#app #season-panel:not([hidden]){right:max(67px,calc(env(safe-area-inset-right) + 62px));max-height:calc(100dvh - 76px)}
  #season-panel .sw-options{margin-top:7px;padding-top:0}
- #season-panel label{min-height:26px}
+ #season-panel label{min-height:32px}
  #app #season-panel .sw-row button{min-height:36px}
 }
 @media(prefers-reduced-motion:reduce){#app #season-panel *{transition:none!important}}

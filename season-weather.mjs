@@ -1,6 +1,6 @@
 import {createWeatherField} from './weather-field.mjs?r=40';
 import {bindClimate,bindCircuit} from './climate-shaders.mjs?r=40';
-import {weatherPanel} from './weather-panel.mjs?r=40';
+import {weatherPanel} from './weather-panel.mjs?r=41';
 
 // Light azimuth and elevation are in degrees. Fog is relative to the useful
 // viewing distance (whole campus, landmark, or cockpit). Colours are sRGB.
@@ -26,7 +26,17 @@ export const WEATHER={
 };
 const mild=['clear','cloudy','rain'];
 export const ALLOWED={spring:mild,summer:mild,autumn:mild,winter:['clear','cloudy','snow']};
-export const SEASON_SECONDS=75;
+export const SEASON_SECONDS=120,WEATHER_SECONDS=40;
+const AUTO_FADE=8,MANUAL_FADE=2.6;
+const timer=period=>({period,enabled:true,elapsed:0});
+function due(clock,dt){return clock.enabled&&clock.elapsed+dt>=clock.period;}
+function advance(clock,dt){
+ if(!clock.enabled)return false;
+ clock.elapsed+=dt;
+ if(clock.elapsed<clock.period)return false;
+ clock.elapsed%=clock.period;
+ return true;
+}
 const order=Object.keys(SEASONS),mix=(a,b,t)=>a+(b-a)*t;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const COLORS=['sun','ambient','fog','high','low','sky','cherry','gold','tree','fir','grass'];
@@ -46,14 +56,16 @@ export class SeasonWeatherManager{
  constructor({T,scene,camera,renderer,sun,amb,sky,campus,mobile,invalidate}){
    Object.assign(this,{T,scene,camera,renderer,sun,amb,sky,campus,mobile,invalidate});
    this.reduced=matchMedia('(prefers-reduced-motion: reduce)');
-   this.season='spring';this.weather='clear';this.auto=false;
+   this.season='spring';this.weather='clear';
+   this.rotation={season:timer(SEASON_SECONDS),weather:timer(WEATHER_SECONDS)};
+   this.active=false;this.rotationAt=null;this.duration=MANUAL_FADE;
    this.density=this.reduced.matches?0:.65;
    this.presets={};
    for(const s of order)for(const w of ALLOWED[s])this.presets[s+w]=preset(T,s,w);
    this.current=preset(T,this.season,this.weather);
    this.start=preset(T,this.season,this.weather);
    this.goal=this.presets.springclear;
-   this.snow=0;this.startSnow=0;this.wet=0;this.t=1;this.elapsed=0;this.clock=0;this.last=0;this.dirty=true;
+   this.snow=0;this.startSnow=0;this.wet=0;this.t=1;this.clock=0;this.last=0;this.dirty=true;
    const u=this.uniforms={};
    for(const k of ['Time','Snow','Wet','Cold','Autumn','Breeze'])u['sw'+k]={value:0};
    for(const k of ['Cherry','Gold','Tree','Fir','Grass','Sky'])u['sw'+k]={value:new T.Color()};
@@ -72,24 +84,67 @@ export class SeasonWeatherManager{
    sun.shadow.bias=-.00013;sun.shadow.normalBias=.24;
    scene.add(sun.target);
    this.reduced.addEventListener?.('change',()=>{if(this.reduced.matches)this.density=0;this.changed();});
-   document.addEventListener('visibilitychange',()=>{this.last=0;this.changed();});
+   document.addEventListener('visibilitychange',()=>{
+     this.pauseClock();
+     this.last=0;this.changed();
+   });
  }
  attachRace(street){bindCircuit(street,this.uniforms);}
  phase(next){
+   this.pauseClock();
    this.driving=next==='drive';
+   this.active=this.driving||next==='browse';
    this.last=0;this.shadowTime=-1;
    this.panel.mode(next);this.changed();
  }
  changed(){this.dirty=true;this.panel.sync();this.invalidate();}
  allowed(weather){return ALLOWED[this.season].includes(weather);}
- choose(season,weather){
+ // Timers use visible scene time. An idle map needs no redraw until a deadline.
+ pauseClock(){
+   this.accountTime(performance.now());
+   this.rotationAt=null;
+ }
+ accountTime(now){
+   if(this.rotationAt===null)return;
+   const dt=Math.max(0,(now-this.rotationAt)/1000);
+   const {season,weather}=this.rotation;
+   if(season.enabled)season.elapsed+=dt;
+   if(weather.enabled)weather.elapsed+=dt;
+   this.rotationAt=now;
+ }
+ setAuto(key,enabled){
+   this.accountTime(performance.now());
+   const timer=this.rotation[key];
+   timer.enabled=enabled;timer.elapsed=0;
+   this.changed();
+ }
+ select(key,value){
+   if(key==='season'?!order.includes(value):!this.allowed(value))return;
+   this.setAuto(key,false);
+   this.choose(key==='season'?value:this.season,key==='weather'?value:this.weather);
+ }
+ rotate(now){
+   if(!this.active||document.hidden)return;
+   const dt=this.rotationAt===null?0:Math.max(0,(now-this.rotationAt)/1000);
+   this.rotationAt=now;
+   const changeSeason=advance(this.rotation.season,dt);
+   const changeWeather=advance(this.rotation.weather,dt);
+   if(!changeSeason&&!changeWeather)return;
+   const season=changeSeason?order[(order.indexOf(this.season)+1)%order.length]:this.season;
+   const list=ALLOWED[season];
+   // Resolve both clocks in one change. An invalid outgoing weather always
+   // uses the new season's first option at a simultaneous change.
+   const weather=changeWeather?list[(list.indexOf(this.weather)+1)%list.length]:this.weather;
+   this.choose(season,weather,AUTO_FADE);
+ }
+ choose(season,weather,duration=MANUAL_FADE){
    if(!order.includes(season))return;
    if(!ALLOWED[season].includes(weather))weather=weather==='rain'?'cloudy':'clear';
    if(season===this.season&&weather===this.weather)return;
    this.startSnow=this.snow;
    for(const k of COLORS)this.start[k].copy(this.current[k]);
    for(const k of NUMBERS)this.start[k]=this.current[k];
-   if(this.season!==season)this.elapsed=0;
+   this.duration=duration;
    this.season=season;this.weather=weather;
    this.goal=this.presets[season+weather];this.t=0;this.last=0;
    this.changed();
@@ -100,16 +155,18 @@ export class SeasonWeatherManager{
    const moving=this.density>.001&&(c.pink+c.amber+c.snow+c.wet>.005||
      (!this.reduced.matches&&c.breeze>.55));
    const settling=this.t<1||Math.abs(this.snow-this.snowTarget)>.002||Math.abs(this.wet-c.wet)>.002;
-   return (moving||settling||this.auto)&&(now-this.last>=(moving||this.t<1?(this.mobile?66:42):settling?120:500));
+   const dt=this.rotationAt===null?0:(now-this.rotationAt)/1000;
+   if(this.active&&!document.hidden&&(due(this.rotation.season,dt)||due(this.rotation.weather,dt)))return true;
+   return (moving||settling)&&(now-this.last>=(moving||this.t<1?(this.mobile?66:42):120));
  }
  update(now,baseFog){
+   this.rotate(now);
    const dt=this.last?Math.max(0,Math.min(.7,(now-this.last)*.001)):0;
    this.last=now;this.dirty=false;
-   if(this.auto&&(this.elapsed+=dt)>=SEASON_SECONDS)this.choose(order[(order.indexOf(this.season)+1)%4],this.weather);
    this.clock+=dt;
    const c=this.current,u=this.uniforms;
    const previous=this.t;
-   this.t=Math.min(1,this.t+dt/(this.reduced.matches?.62:2.6));
+   this.t=Math.min(1,this.t+dt/(this.reduced.matches?.62:this.duration));
    const f=this.t*this.t*(3-2*this.t);
    for(const k of NUMBERS)c[k]=mix(this.start[k],this.goal[k],f);
    for(const k of COLORS)c[k].lerpColors(this.start[k],this.goal[k],f);

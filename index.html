@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no,email=no,address=no">
-<meta name="theme-color" content="#09151c">
+<meta name="theme-color" content="#f7f6ef">
 <link rel="icon" href="data:,">
 <title>南京工程学院 · 江宁校区三维导览</title>
-<link rel="preload" href="jiangning.webp" as="image">
+<style>
+  body{margin:0;background:#f7f6ef}
+  body[data-phase=loading] #app>:not(#entrance){visibility:hidden}
+  #entrance [hidden]{display:none!important}
+</style>
+<link rel="preload" href="jiangning-print.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" onerror="this.dataset.failed=1" href="entrance.css?r=41">
 <script>
 try {
   const address = new URL(location.href);
@@ -19,17 +25,16 @@ try {
 } catch (_) {}
 </script>
 <meta name="description" content="在南京工程学院江宁校区的三维校园中自由浏览教学楼、图书馆、体育场与天印湖。">
-<link rel="stylesheet" href="screen-v19.css?v=19">
-<link rel="stylesheet" href="touch-v19.css?v=19">
-<link rel="stylesheet" href="race-hud-v14.css?v=14">
-<link rel="stylesheet" href="startup-report-v214.css">
-<link rel="stylesheet" href="race-hud-v218.css">
-<script defer src="boot-compat-v21.js?v=21"></script>
-<link rel="stylesheet" href="browse-viewport-v224.css">
-<link rel="stylesheet" href="race-lap-pair-v229.css">
-<link rel="stylesheet" href="race-pause-v2210.css">
-<link rel="stylesheet" href="njit.css?r=36">
-<link rel="stylesheet" href="season-weather.css?r=40">
+<link rel="stylesheet" onerror="this.dataset.failed=1" media="print" onload="this.media='all'" href="screen-v19.css?v=19">
+<link rel="stylesheet" onerror="this.dataset.failed=1" media="print" onload="this.media='all'" href="touch-v19.css?v=19">
+<link rel="stylesheet" onerror="this.dataset.failed=1" media="print" onload="this.media='all'" href="race-hud-v14.css?v=14">
+<link rel="stylesheet" onerror="this.dataset.failed=1" media="print" onload="this.media='all'" href="startup-report-v214.css">
+<link rel="stylesheet" onerror="this.dataset.failed=1" media="print" onload="this.media='all'" href="race-hud-v218.css">
+<link rel="stylesheet" onerror="this.dataset.failed=1" media="print" onload="this.media='all'" href="browse-viewport-v224.css">
+<link rel="stylesheet" onerror="this.dataset.failed=1" media="print" onload="this.media='all'" href="race-lap-pair-v229.css">
+<link rel="stylesheet" onerror="this.dataset.failed=1" media="print" onload="this.media='all'" href="race-pause-v2210.css">
+<link rel="stylesheet" onerror="this.dataset.failed=1" media="print" onload="this.media='all'" href="njit.css?r=41">
+<link rel="stylesheet" onerror="this.dataset.failed=1" media="print" onload="this.media='all'" href="season-weather.css?r=41">
 </head>
 <body data-ready="loading" data-mode="map" data-phase="loading">
 <main id="app">
@@ -91,23 +96,53 @@ try {
   </section>
   <footer>校园模拟 · <a class="geo-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></footer>
   <div id="entrance">
-    <div class="school-label"><svg class="emblem" aria-hidden="true" viewBox="0 0 60 52" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.3"><path d="M3 36V16l16 4V8h6v29m10 0V8h6v12l16-4v20M7 22l12 3v11M41 36V25l12-3M25 15h10m-10 5h10M1 40q7-3 14 0t14 0 14 0 15 0M8 46q5-2 10 0t10 0 10 0 11 0"/><path d="M9 28v7m5-6v7m32-7v7m5-8v7"/></svg><span>江宁校区<small>JIANGNING CAMPUS</small></span></div>
-    <div class="entry-main">
-      <h1>南京工程学院</h1>
-      <div class="english" lang="en">Nanjing Institute of Technology</div>
-      <section id="welcome" aria-label="校园加载">
-        <div class="load-line"><span id="load-status" role="status">正在准备校园全景…</span><b id="percent">0%</b></div>
-        <progress id="load-progress" aria-label="校园准备进度" max="100" value="0"></progress>
-        <p id="welcome-note"></p>
-        <button type="button" id="start" hidden>重试加载</button>
-        <details id="boot-details" hidden><summary>加载详情</summary><textarea id="boot-report" aria-label="加载报告" readonly rows="6"></textarea><button id="copy-boot-report" type="button">复制加载报告</button><span id="copy-boot-status" role="status"></span></details>
-      </section>
-      <section id="experience-choice" aria-label="选择体验方式" hidden>
-        <button type="button" id="choose-browse"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m16.6 7.4-2.9 6.3-6.3 2.9 2.9-6.3z"/></svg>自由浏览<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
-        <button type="button" id="choose-drive"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4c6-4 9 4 15 0v11c-6 4-9-4-15 0"/> <path d="M10 3.6v10.6m5-8.5v10.6M5 9.5c6-4 9 4 15 0"/></svg>天印湖街道赛<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
-      </section>
+    <div class="folio">
+      <div class="mast">
+        <div class="campus-mark">
+          <svg aria-hidden="true" viewBox="0 0 60 52" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.3"><path d="M3 36V16l16 4V8h6v29m10 0V8h6v12l16-4v20M7 22l12 3v11M41 36V25l12-3M25 15h10m-10 5h10M1 40q7-3 14 0t14 0 14 0 15 0M8 46q5-2 10 0t10 0 10 0 11 0"/><path d="M9 28v7m5-6v7m32-7v7m5-8v7"/></svg>
+          江宁校区<span class="edition" lang="en">3D Campus Archive</span>
+        </div>
+        <div class="coordinates" aria-label="模型原点，北纬 31.9248 度，东经 118.8770 度">
+          <svg aria-hidden="true" viewBox="0 0 22 22" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="M11 0v7m0 8v7M0 11h7m8 0h7"/></svg>
+          31.9248° N &nbsp; 118.8770° E
+        </div>
+      </div>
+      <div class="frontispiece">
+        <div class="title-block">
+          <h1>南京工程学院</h1>
+          <div class="english" lang="en">Nanjing Institute of Technology</div>
+        </div>
+        <div class="panorama" aria-hidden="true"></div>
+      </div>
+      <div class="entry-main">
+        <section id="welcome" aria-label="校园加载">
+          <div class="load-line"><span id="load-status" role="status">正在准备校园导览…</span><b id="percent" aria-hidden="true">0%</b></div>
+          <progress id="load-progress" aria-label="校园准备进度" max="100" value="0"></progress>
+          <p id="welcome-note"></p>
+          <button type="button" id="start" hidden>重新加载</button>
+          <details id="boot-details" hidden><summary>加载详情</summary><textarea id="boot-report" aria-label="加载报告" readonly rows="6"></textarea><button id="copy-boot-report" type="button">复制加载报告</button><span id="copy-boot-status" role="status"></span></details>
+          <noscript>请开启 JavaScript 后重新加载。</noscript>
+        </section>
+        <section id="experience-choice" aria-label="选择体验方式" hidden>
+          <button type="button" id="choose-browse" aria-labelledby="browse-title" aria-describedby="browse-description">
+            <span class="mode-index" lang="en"><b>01</b> Free Explore</span>
+            <strong id="browse-title">自由浏览</strong>
+            <span id="browse-description">漫游校园，静赏四季光影</span>
+            <svg class="mode-arrow" aria-hidden="true" viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M1 10h36M28 1l9 9-9 9"/></svg>
+          </button>
+          <button type="button" id="choose-drive" aria-labelledby="drive-title" aria-describedby="drive-description">
+            <span class="mode-index" lang="en"><b>02</b> Enter Track</span>
+            <strong id="drive-title">驶上赛道</strong>
+            <span id="drive-description">以驾驶视角体验天印湖街道赛</span>
+            <svg class="mode-arrow" aria-hidden="true" viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M1 10h36M28 1l9 9-9 9"/></svg>
+          </button>
+        </section>
+      </div>
+      <div class="entry-foot">
+        <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12q2-2 5 0t5 0 5 0 5 0M2 17q2-2 5 0t5 0 5 0 5 0M7 9a5 5 0 0 1 10 0"/></svg>学海湾 · 南馆</span>
+        <a id="open-device-check" href="check-v21.html?v=35">设备检测 <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="m2 14 12-12M3 2h11v11"/></svg></a>
+      </div>
     </div>
-    <div class="entry-foot"><span>南京 · 弘景大道 1 号</span><a id="open-device-check" href="check-v21.html?v=35">设备检测</a></div>
   </div>
   <section id="brief" hidden aria-label="赛道讲解">
     <div class="brief-nav">
@@ -208,6 +243,20 @@ try {
   </dialog>
   <noscript><p class="notice">请开启 JavaScript 后浏览校园。</p></noscript>
 </main>
-<script type="module" src="app-njit.mjs?r=40.1"></script>
+<script>
+ // This guard is independent of the module graph, including the Three.js loader.
+ function entryUnavailable(){
+   if(window.NjitBootV21?.started || document.body.dataset.ready!=='loading')return;
+   document.body.dataset.ready='error';
+   document.getElementById('load-status').textContent='校园导览未能启动';
+   document.getElementById('welcome-note').textContent='请检查网络连接后重新加载。';
+   document.getElementById('percent').hidden=document.getElementById('load-progress').hidden=true;
+   const retry=document.getElementById('start');
+   retry.hidden=false;
+   retry.onclick=()=>location.reload();
+ }
+ setTimeout(entryUnavailable,45000);
+</script>
+<script type="module" src="app-njit.mjs?r=41" onerror="entryUnavailable()"></script>
 </body>
 </html>

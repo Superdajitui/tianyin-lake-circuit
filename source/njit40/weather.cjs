@@ -14,13 +14,14 @@ async function run(){
   const click=sel=>mobile?p.tap(sel):p.click(sel);
   const shot=async name=>{if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,(mobile?'phone-':'desk-')+name+'.jpg'),quality:93});};
   const phase=state=>p.waitForFunction(s=>document.body.dataset.phase===s,state,{timeout:100000});
-  await p.goto(root+(mobile?'mobile.html':live?'':'index.html')+'?v=40',{waitUntil:'domcontentloaded',timeout:90000});
+  await p.goto(root+(mobile?'mobile.html':live?'':'index.html')+'?v=41',{waitUntil:'domcontentloaded',timeout:90000});
   await p.waitForFunction(()=>document.body.dataset.ready!=='loading',null,{timeout:950000});
   assert.equal(await p.getAttribute('body','data-campus'),'v40',await p.innerText('#load-status'));
   console.log('Ready, new assets',assets.size);
   assert.equal(assets.size,require('../../assets/campus-v40/manifest.json').parts.length);
   await click('#choose-browse');await phase('browse');
   if(mobile)await click('#season-toggle');
+  for(const key of ['season','weather'])assert(await p.isChecked('#'+key+'-auto'));
   await p.selectOption('#campus-landmark','library');
   await shot('spring');
   if(!live){
@@ -30,6 +31,7 @@ async function run(){
     const rows=[],base=.0011;
     let now=performance.now();
     const advance=n=>{for(let i=0;i<n;i++)e.update(now+=250,base);};
+    e.setAuto('season',false);e.setAuto('weather',false);
     e.choose('summer','clear');advance(14);
     for(const season of ['spring','summer','autumn','winter']){
      for(const weather of ['clear','cloudy',season==='winter'?'snow':'rain']){
@@ -43,9 +45,10 @@ async function run(){
        scene.getObjectByName('Petals').visible,scene.getObjectByName('Leaves').visible]);
      }
     }
-    e.auto=true;e.elapsed=74.92;advance(1);e.auto=false;e.elapsed=0;
+    e.setAuto('season',true);e.rotation.season.elapsed=e.rotation.season.period-.08;
+    e.rotationAt=now;advance(1);e.setAuto('season',false);
     const rotated=e.season;
-    advance(12);
+    advance(34);
     const autoExit=[e.weather,e.snow,e.current.snow,e.uniforms.swSnow.value];
     const manual=[];
     for(const s of ['summer','autumn','spring']){
@@ -58,7 +61,7 @@ async function run(){
     e.choose('autumn','rain');advance(14);
     const interrupted=[e.snow,e.current.snow,e.uniforms.swSnow.value];
     e.choose('spring','clear');advance(125);e.last=0;
-    e.changed();
+    e.setAuto('season',true);e.setAuto('weather',true);e.rotationAt=performance.now();
     return {rows,rotated,manual,autoExit,interrupted};
    });
    assert.equal(rows.rotated,'spring');
@@ -76,11 +79,13 @@ async function run(){
   }
   for(const [s,w] of [['summer','clear'],['autumn','cloudy'],['autumn','clear'],['spring','rain'],['winter','snow']]){
    await click('[data-season='+s+']');
+   assert(!await p.isChecked('#season-auto'));
    assert.equal(await p.isVisible('[data-weather=snow]'),s==='winter');
    assert.equal(await p.isDisabled('[data-weather=snow]'),s!=='winter');
    assert.equal(await p.isVisible('[data-weather=rain]'),s!=='winter');
    assert.equal(await p.locator('[data-weather]:visible').count(),3);
    await click('[data-weather='+w+']');
+   assert(!await p.isChecked('#weather-auto'));
    if(!live)await p.waitForFunction(()=>qa.environment.t===1);
    else await p.waitForTimeout(3700);
    if(w==='snow')await p.waitForTimeout(6800);

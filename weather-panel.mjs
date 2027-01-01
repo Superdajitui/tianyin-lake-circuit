@@ -24,13 +24,15 @@ export function weatherPanel(env,seasons,weather){
    ${group('season','季节',seasons)}
    ${group('weather','天气',weather)}
    <div class="sw-options">
-     <label>季节自动轮换<input type="checkbox" role="switch" id="season-auto"></label>
+     <label>季节自动轮换<input type="checkbox" role="switch" id="season-auto" checked></label>
+     <label>天气自动轮换<input type="checkbox" role="switch" id="weather-auto" checked></label>
      <label for="particle-density">粒子密度<output for="particle-density" id="density-value"></output></label>
      <input id="particle-density" type="range" min="0" max="100" step="1">
    </div>
  </div>`;
  const find=s=>box.querySelector(s),toggle=find('#season-toggle'),settings=find('#season-settings');
- const auto=find('#season-auto'),density=find('#particle-density'),output=find('#density-value');
+ const auto=find('#season-auto'),weatherAuto=find('#weather-auto');
+ const density=find('#particle-density'),output=find('#density-value');
  let drive=false,expanded=matchMedia('(min-width: 980px) and (min-height: 660px)').matches;
  function open(value){
    settings.hidden=!value;toggle.setAttribute('aria-expanded',String(value));
@@ -46,17 +48,19 @@ export function weatherPanel(env,seasons,weather){
      if(key==='weather')btn.hidden=btn.disabled=!env.allowed(btn.dataset.weather);
      btn.setAttribute('aria-pressed',String(btn.dataset[key]===env[key]));
    }
-   auto.checked=env.auto;
+   auto.checked=env.rotation.season.enabled;
+   weatherAuto.checked=env.rotation.weather.enabled;
    density.value=Math.round(env.density*100);
    output.textContent=density.value+'%';
  }
  box.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b)return;
    if(b===toggle){open(settings.hidden);return;}
-   if(b.dataset.season)env.choose(b.dataset.season,env.weather);
-   if(b.dataset.weather)env.choose(env.season,b.dataset.weather);
+   if(b.dataset.season)env.select('season',b.dataset.season);
+   if(b.dataset.weather)env.select('weather',b.dataset.weather);
  });
- auto.onchange=()=>{env.auto=auto.checked;env.elapsed=0;env.changed();};
+ auto.onchange=()=>env.setAuto('season',auto.checked);
+ weatherAuto.onchange=()=>env.setAuto('weather',weatherAuto.checked);
  density.oninput=()=>{env.density=density.valueAsNumber/100;output.textContent=density.value+'%';env.dirty=true;env.invalidate();};
  const raceButton=document.getElementById('drive-weather');
  raceButton.onclick=()=>{
